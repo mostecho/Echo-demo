@@ -16,7 +16,7 @@ npm run dev
 
 ## 使用教程
 
-教程见独立的 [Echo 文档站](https://mostecho.github.io/Echo-docs/)。主题内提供 [功能演示](src/content/posts/features.md) 和文章写法示例，启动后访问 `/posts/features/` 查看效果。
+完整教程见独立的 [Echo 文档站](https://mostecho.github.io/Echo-docs/)。首页置顶卡片会直接打开使用文档。
 
 ## 常用命令
 

@@ -6,7 +6,7 @@ export const articleConfig = {
     author: true,
     info: true,
     featuredTitle: '推荐阅读',
-    featured: ['features', 'markdown-demo', 'personalize'] as string[],
+    featured: ['image-pipeline', 'publish'] as string[],
     recentLimit: 4, // 0 隐藏最近更新
   },
   /** 右栏的目录（单篇文章可以在 Front Matter 里写 toc: false 关闭） */

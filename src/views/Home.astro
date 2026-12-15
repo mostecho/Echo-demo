@@ -29,7 +29,7 @@ const profile = feed && {
   techStack: authorConfig.techStack,
   avatar: authorConfig.avatar || undefined,
   social: profileSocial(),
-  posts: feed.ordinary.length + feed.pinned.length,
+  posts: feed.articles,
 };
 const preview = homeConfig.moments;
 const items = feed && pagesConfig.moments.enable && preview.enable && preview.limit > 0

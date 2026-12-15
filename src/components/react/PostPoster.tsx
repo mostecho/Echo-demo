@@ -5,14 +5,15 @@ import { useLanguage } from '../../lib/useLanguage';
 import { Icon } from './Icon';
 
 type Variant = 'pinned' | 'tall' | 'wide';
-export type PostCardData = Pick<PostLite, 'slug' | 'title' | 'description' | 'date' | 'category' | 'tags' | 'cover' | 'pinned' | 'minutes' | 'words'>;
+export type PostCardData = Pick<PostLite, 'slug' | 'title' | 'description' | 'date' | 'category' | 'tags' | 'cover' | 'pinned' | 'minutes' | 'words' | 'external'>;
 
 /** 整面海报式文章卡。整块可点靠独立的覆盖链接，不依赖伪元素 */
 export function PostPoster({ post, variant = 'tall', prefetch = true, priority }: { post: PostCardData; variant?: Variant; prefetch?: boolean; priority?: boolean }) {
   const t = useLanguage();
   const big = variant === 'pinned';
   const wide = variant === 'wide';
-  const href = postHref(post.slug);
+  const external = Boolean(post.external);
+  const href = post.external ?? postHref(post.slug);
   return (
     <div data-post-card className="group relative h-full overflow-hidden rounded-[inherit] text-white">
       <div data-post-cover className="absolute inset-0 overflow-hidden rounded-[inherit]">
@@ -50,7 +51,7 @@ export function PostPoster({ post, variant = 'tall', prefetch = true, priority }
               {post.description}
             </p>
           )}
-          {wide ? (
+          {external ? null : wide ? (
             <>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-white/75">
                 <span className="inline-flex items-center gap-1"><Icon name="clock" size={12} />{t('{count} 分钟', { count: post.minutes })}</span>
@@ -80,7 +81,14 @@ export function PostPoster({ post, variant = 'tall', prefetch = true, priority }
         </div>
       </div>
 
-      <a href={href} data-astro-prefetch={prefetch ? 'hover' : undefined} aria-label={post.title} className="absolute inset-0 z-10 rounded-[inherit]" />
+      <a
+        href={href}
+        target={external ? '_blank' : undefined}
+        rel={external ? 'noopener noreferrer' : undefined}
+        data-astro-prefetch={!external && prefetch ? 'hover' : undefined}
+        aria-label={post.title}
+        className="absolute inset-0 z-10 rounded-[inherit]"
+      />
     </div>
   );
 }

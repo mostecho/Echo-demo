@@ -5,7 +5,6 @@ description: 一趟没有行程表的环岛慢车，和海湾里的一艘白帆�
 category: 旅行
 tags: [海边, 摄影, 手记]
 cover: /demo/coast.webp
-sticky: 3
 ---
 
 ## 从末班车下来

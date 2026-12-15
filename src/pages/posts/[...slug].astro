@@ -18,7 +18,7 @@ import { fmtDate, fmtWords } from '../../lib/format';
 import { getListedPosts, getPosts, groupSeries, relatedPosts, toLite } from '../../lib/posts';
 
 export async function getStaticPaths() {
-  const all = await getPosts();
+  const all = (await getPosts()).filter((post) => !post.data.external);
   const listed = await getListedPosts();
   const entries = listed.map(toLite);
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));

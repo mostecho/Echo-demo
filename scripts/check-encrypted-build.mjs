@@ -110,7 +110,7 @@ try {
   writeFileSync(join(dir, 'hidden.md'), `---\ntitle: Hidden fixture\ndate: 2026-01-01\nslug: ${hidden}/nested\nabbrlink: 42\nhidden: true # comment\n---\n\nHidden fixture body\n`);
   writeFileSync(join(dir, 'draft.md'), `---\ntitle: Draft fixture\ndate: 2026-01-01\nslug: ${draft}\ndraft: true\n---\n\nDraft fixture body\n`);
   for (const extension of ['md', 'mdx']) {
-    writeFileSync(join(dir, `widgets.${extension}`), `---\ntitle: Widgets ${extension}\nslug: ${id}/widgets-${extension}\ndate: 2026-01-01\nhome: false\nsidebarPosts: ${extension === 'md' ? `["features", "${hidden}/nested", "${draft}", "missing-post", "${id}/widgets-md", "features"]` : '[]'}\n---\n${widgets}`);
+    writeFileSync(join(dir, `widgets.${extension}`), `---\ntitle: Widgets ${extension}\nslug: ${id}/widgets-${extension}\ndate: 2026-01-01\nhome: false\nsidebarPosts: ${extension === 'md' ? `["${id}/widgets-mdx", "${hidden}/nested", "${draft}", "missing-post", "${id}/widgets-md", "${id}/widgets-mdx"]` : '[]'}\n---\n${widgets}`);
   }
   // Keep interactive content inside the encrypted payload through the normal article route.
   const encryptedFile = join(dir, 'encrypted.md');
@@ -153,7 +153,7 @@ try {
     const featured = html.match(/<section[^>]*data-sidebar-section="featured"[^>]*>([\s\S]*?)<\/section>/)?.[1];
     if (extension === 'md') {
       assert.ok(featured, 'custom sidebar recommendation missing');
-      assert.deepEqual([...featured.matchAll(/href="([^"]*)"/g)].map((match) => match[1]), [`${base}/posts/features/`]);
+      assert.deepEqual([...featured.matchAll(/href="([^"]*)"/g)].map((match) => match[1]), [`${base}/posts/${id}/widgets-mdx/`]);
     } else {
       assert.equal(featured, undefined, 'empty sidebarPosts must hide featured card');
     }

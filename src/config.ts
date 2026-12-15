@@ -240,7 +240,6 @@ export const navConfig = {
     },
     { label: '说说', href: '/moments', icon: 'sparkles' },
     { label: '友链', href: '/friends', icon: 'link' },
-    { label: '功能演示', href: '/posts/features/', icon: 'sparkles' },
     {
       label: '关于',
       icon: 'user',

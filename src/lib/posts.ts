@@ -17,6 +17,8 @@ export interface PostLite {
   home: boolean;
   hidden: boolean;
   encrypted: boolean;
+  /** 外链文章：首页置顶卡片直接打开该地址 */
+  external?: string;
   series?: string;
   seriesOrder?: number;
   minutes: number;
@@ -68,9 +70,9 @@ export async function getPosts(): Promise<PostEntry[]> {
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
-/** 公开列表使用：不含隐藏文章。隐藏文章页面照常生成，只是不出现在任何列表里 */
+/** 公开列表使用：不含隐藏文章和外链文章。隐藏文章页面照常生成；外链文章只在首页置顶展示 */
 export async function getListedPosts(): Promise<PostEntry[]> {
-  return (await getPosts()).filter((p) => !p.data.hidden);
+  return (await getPosts()).filter((p) => !p.data.hidden && !p.data.external);
 }
 
 /** 未加密且没写 description 时，从正文开头截一段作为摘要 */
@@ -96,6 +98,7 @@ export function toLite(p: PostEntry): PostLite {
     home: p.data.home,
     hidden: p.data.hidden,
     encrypted: p.data.encrypted,
+    external: p.data.external,
     series: p.data.series,
     seriesOrder: p.data.seriesOrder,
     minutes,

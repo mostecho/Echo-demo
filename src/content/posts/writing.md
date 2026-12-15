@@ -5,7 +5,6 @@ description: 从正文到代码、公式与图表，一篇可以直接编辑的 
 category: 写作
 tags: [Markdown, 博客, 教程, 排版]
 cover: /demo/arcade.webp
-sticky: 2
 series: 建站手记
 seriesOrder: 1
 ---
