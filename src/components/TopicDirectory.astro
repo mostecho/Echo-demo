@@ -1,0 +1,119 @@
+---
+import Localized from './Localized.astro';
+import { Icon } from './react/Icon';
+import { taxonomyPath } from '../lib/paths';
+
+interface Props {
+  type: 'categories' | 'tags';
+  topics: { name: string; count: number; titles?: string[] }[];
+}
+const { type, topics } = Astro.props;
+const tags = type === 'tags';
+const search = tags ? '搜索标签' : '搜索分类';
+const empty = tags ? '没有找到标签' : '没有找到分类';
+const max = topics[0]?.count || 1;
+const featured = tags ? 8 : topics.length > 6 ? 3 : 6;
+---
+
+<div class="directory" data-directory>
+  {topics.length > (tags ? 1 : 6) && (
+    <div class="controls" inert>
+      <label class="find">
+        <Icon name="search" size={18} />
+        <span class="sr-only"><Localized text={search} /></span>
+        <input type="search" autocomplete="off" placeholder={search} data-i18n-placeholder={search} />
+        <output aria-live="polite">{topics.length}</output>
+      </label>
+      {tags && <div class="sort">
+        <button type="button" aria-pressed="true"><Localized text="按热度" /></button>
+        <button type="button" aria-pressed="false"><Localized text="按名称" /></button>
+      </div>}
+    </div>
+  )}
+  <div class:list={['entries', tags ? 'tags glass' : 'categories']} hidden={!topics.length}>
+    {topics.map(({name, count, titles}, i) => (
+      <a class:list={['entry', {featured: i < featured, glass: !tags}]} href={taxonomyPath(type, name)}
+        data-name={name} style={tags ? `--weight:${(count / max).toFixed(3)}` : undefined}>
+        <span class="entry-name">
+          {tags ? <span class="hash">#</span> : <Icon name="folder" size={18} className="shrink-0 text-accent" />}
+          <span>{name}</span>
+        </span>
+        <span class="count mono">{count}</span>
+        {titles?.length && i < featured ? <ul>{titles.map(title => <li class="truncate">{title}</li>)}</ul> : null}
+      </a>
+    ))}
+  </div>
+  <p class="empty" hidden={topics.length > 0}><Localized text={empty} /></p>
+</div>
+
+<script>
+  import { onPage } from '../lib/page';
+  onPage(() => {
+    const root = document.querySelector<HTMLElement>('[data-directory]');
+    const controls = root?.querySelector<HTMLElement>('.controls[inert]');
+    if (!root || !controls) return;
+    const list = root.querySelector<HTMLElement>('.entries')!;
+    const entries = [...list.querySelectorAll<HTMLAnchorElement>('[data-name]')];
+    const input = controls.querySelector('input')!;
+    const counter = controls.querySelector('output')!;
+    const empty = root.querySelector<HTMLElement>('.empty')!;
+    const buttons = controls.querySelectorAll('button');
+    function filter() {
+      const query = input.value.trim().normalize('NFKC').toLowerCase();
+      let matches = 0;
+      for (const item of entries) {
+        item.hidden = !item.dataset.name!.normalize('NFKC').toLowerCase().includes(query);
+        if (!item.hidden) matches++;
+      }
+      list.hidden = !matches;
+      empty.hidden = !!matches;
+      counter.value = String(matches);
+      list.classList.toggle('filtered', !!query);
+    }
+    input.addEventListener('input', filter);
+    buttons.forEach((button, index) => button.addEventListener('click', () => {
+      if (button.getAttribute('aria-pressed') === 'true') return;
+      const compare = new Intl.Collator(document.documentElement.lang, { numeric: true, sensitivity: 'base' });
+      const order = index ? [...entries].sort((a, b) => compare.compare(a.dataset.name!, b.dataset.name!)) : entries;
+      list.replaceChildren(...order);
+      list.classList.toggle('alphabetical', !!index);
+      buttons.forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+    }));
+    controls.removeAttribute('inert');
+    filter();
+  });
+</script>
+
+<style>
+  [hidden] { display: none !important; }
+  .controls[inert] { visibility: hidden; }
+  .controls, .find, .sort, .entry-name { display: flex; align-items: center; }
+  .controls { gap: 0.75rem; margin-bottom: 1.35rem; flex-wrap: wrap; justify-content: space-between; }
+  .find, .sort { background: var(--glass); border-radius: 2rem; border: 1px solid var(--glass-border); font-size: .88rem; }
+  .find { flex: 1 1 12rem; min-width: 0; max-width: 26rem; height: 2.8rem; gap: .6rem; padding-inline: 1rem; color: var(--color-fg-2); }
+  .find:focus-within { outline: 2px solid var(--accent); }
+  input { flex: 1; min-width: 0; color: var(--color-fg); outline: none; }
+  output, .count { font-size: .8rem; color: var(--color-fg-2); font-variant-numeric: tabular-nums; }
+  .sort { padding: .25rem; }
+  button { padding: .45rem .9rem; border-radius: 2rem; }
+  button[aria-pressed=true] { color: var(--accent); background: var(--accent-soft); }
+  .entry { transition: background 160ms ease, color 160ms ease; }
+  .entry-name { gap: .55rem; min-width: 0; overflow-wrap: anywhere; font-weight: 550; }
+  .categories { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; }
+  .categories .entry { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: .75rem; padding: 1rem 1.2rem; border-radius: 1.15rem; box-shadow: none; }
+  .categories .count { background: var(--accent-soft); color: var(--accent); padding: .18rem .55rem; border-radius: 1rem; }
+  .categories:not(.filtered) .featured { align-content: start; padding: clamp(1.1rem,2vw,1.7rem); border-radius: 1.6rem; font-size: 1.38rem; box-shadow: var(--shadow); }
+  .categories:not(.filtered) .featured .entry-name { gap: .75rem; }
+  ul { grid-column: 1 / -1; margin-top: .3rem; font-size: .89rem; line-height: 1.95; color: var(--color-fg-2); }
+  .filtered ul { display: none; }
+  .tags { display: flex; flex-wrap: wrap; gap: .6rem; padding: clamp(1rem,3vw,2.4rem); align-items: center; }
+  .tags .entry { display: inline-flex; align-items: center; gap: .6rem; padding: .49rem .86rem; background: rgb(var(--fg-rgb) / .052); border-radius: 1.3rem; max-width: 100%; font-size: .9rem; }
+  .tags .entry-name { gap: .2rem; font-weight: 450; }
+  .hash { color: var(--color-fg-3); }
+  .tags:not(.alphabetical,.filtered) .featured { background: var(--accent-soft); font-size: calc(1rem + var(--weight) * .32rem); }
+  .featured .hash { color: var(--accent); }
+  .entry:is(:hover,:focus-visible) { color: var(--accent); background: var(--glass-hover); box-shadow: inset 0 0 0 1px var(--accent); }
+  .empty { padding: 4rem 0; text-align: center; color: var(--color-fg-2); }
+  @media(max-width: 850px) { .categories { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+  @media(max-width: 580px) { .categories { grid-template-columns: minmax(0,1fr); } .find { max-width: none; } }
+</style>

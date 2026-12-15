@@ -1,0 +1,55 @@
+---
+import Localized from '../components/Localized.astro';
+import Base from '../layouts/Base.astro';
+import BentoGrid from '../components/react/BentoGrid';
+import Pagination from '../components/react/Pagination';
+import { authorConfig, homeConfig, pagesConfig, siteConfig } from '../config';
+import { getHomeFeed } from '../lib/home';
+import { profileSocial } from '../lib/nav';
+import { homePagePath } from '../lib/paths';
+import { getMoments, momentLite, type PostLite } from '../lib/posts';
+
+interface Props {
+  page?: number;
+  totalPages?: number;
+  posts?: PostLite[];
+}
+
+const { page = 1, totalPages = 1, posts } = Astro.props;
+const feed = page === 1 ? await getHomeFeed() : undefined;
+const last = feed?.totalPages ?? totalPages;
+const visible = feed ? [...feed.pinned, ...feed.ordinary.slice(0, feed.size)] : posts ?? [];
+const categories = feed?.categories ?? [];
+const tags = feed?.tags ?? [];
+const showCategories = pagesConfig.categories.enable;
+const profile = feed && {
+  name: authorConfig.name,
+  subtitle: siteConfig.subtitle,
+  bio: authorConfig.bio,
+  techStack: authorConfig.techStack,
+  avatar: authorConfig.avatar || undefined,
+  social: profileSocial(),
+  posts: feed.ordinary.length + feed.pinned.length,
+};
+const preview = homeConfig.moments;
+const items = feed && pagesConfig.moments.enable && preview.enable && preview.limit > 0
+  ? (await getMoments()).slice(0, preview.limit).map(momentLite)
+  : [];
+const moments = items.length ? { interval: preview.interval, items } : undefined;
+---
+
+<Base title={page > 1 ? '文章 · 第 {page} 页' : undefined} titleArgs={page > 1 ? { page } : undefined}>
+  <Fragment slot="head">
+    {page > 1 && <link rel="prev" href={homePagePath(page - 1)} />}
+    {page < last && <link rel="next" href={homePagePath(page + 1)} />}
+  </Fragment>
+  {page > 1 && (
+    <header class="mb-6 flex flex-wrap items-baseline gap-x-4 gap-y-2">
+      <h1 class="display-heading text-3xl font-semibold"><Localized text="文章" /></h1>
+      <p class="text-sm tabular-nums text-fg-2"><Localized text="第 {page} / {last} 页" args={{ page, last }} /></p>
+    </header>
+  )}
+  {page === 1 && !homeConfig.tiles.profile && <h1 class="sr-only">{siteConfig.title}</h1>}
+  <BentoGrid client:load home={homeConfig} posts={visible} moments={moments} categories={categories} tags={tags} profile={profile} postsPage={pagesConfig.posts.enable} categoriesPage={showCategories} tagsPage={pagesConfig.tags.enable} />
+  <Pagination page={page} last={last} />
+</Base>

@@ -1,0 +1,12 @@
+---
+import { siteConfig } from '../config';
+import { defaultLanguage, translate, type MessageArgs } from '../lib/i18n';
+
+interface Props {
+  text: string;
+  args?: MessageArgs;
+}
+const { text, args } = Astro.props;
+---
+
+<span data-i18n={text} data-i18n-args={args && JSON.stringify(args)}>{translate(defaultLanguage(siteConfig.lang), text, args)}</span>

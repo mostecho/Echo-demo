@@ -1,0 +1,307 @@
+---
+import Localized from '../components/Localized.astro';
+import { momentAnchor, sitePath, siteHome } from '../lib/paths';
+import { render } from 'astro:content';
+import { Icon } from '../components/react/Icon';
+import MathStyles from '../components/MathStyles.astro';
+import { embed } from '../../scripts/remark-article-widgets.mjs';
+import MomentMusic from '../components/MomentMusic.astro';
+import { activeComment, authorConfig, pagesConfig } from '../config';
+import { fmtDate } from '../lib/format';
+import { getMoments, ymd } from '../lib/posts';
+import { bilibiliPoster } from '../lib/bilibili';
+
+const moments = await getMoments();
+const items = await Promise.all(moments.map(async (m) => ({ m, poster: m.data.poster ?? (m.data.bilibili ? await bilibiliPoster(m.data.bilibili) : undefined), ...await render(m) })));
+
+// 回复由评论系统提供；评论没配好时不显示回复按钮
+const replySettings = pagesConfig.moments.replies;
+const columns = pagesConfig.moments.columns;
+const active = replySettings.enable && moments.some(({ data }) => data.comment) ? activeComment() : null;
+const canReply = active !== null;
+const ctx = active ? JSON.stringify(active) : '';
+const hm = (d: Date) => d.toISOString().slice(11, 16);
+---
+
+{items.some(({ remarkPluginFrontmatter }) => remarkPluginFrontmatter.themeHasMath) && <MathStyles />}
+<div data-moments data-ctx={ctx} data-count-replies={replySettings.count ? '1' : '0'}>
+  {!items.length && <p class="glass p-10 text-center text-fg-2"><Localized text="还没有说说" /></p>}
+  <ol data-columns={columns} class="grid grid-cols-1 items-start gap-4">
+    {items.map(({ m, poster, Content }, i) => {
+      const d = m.data;
+      const video = d.bilibili && embed('bilibili', d.bilibili.trim());
+      return (
+        <li id={momentAnchor(m.id)} class="glass glow rise flex min-w-0 scroll-mt-24 flex-col p-5 sm:p-6" style={`--i:${Math.min(i + 2, 9)}`} data-moment={m.id}>
+          <header class="mb-3 flex items-center gap-3">
+            {authorConfig.avatar ? (
+              <img src={sitePath(authorConfig.avatar)} alt={authorConfig.name} class="size-10 rounded-full object-cover" />
+            ) : (
+              <span class="grid size-10 place-items-center rounded-full bg-accent-soft font-semibold text-accent">{Array.from(authorConfig.name)[0]}</span>
+            )}
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-sm font-medium">{authorConfig.name}</p>
+              <p class="text-xs tabular-nums text-fg-3">
+                <time datetime={d.date.toISOString()}>{fmtDate(ymd(d.date))} {hm(d.date)}</time>
+                {d.location && <span> · {d.location}</span>}
+              </p>
+            </div>
+            {d.mood && <span class="chip">{d.mood}</span>}
+          </header>
+
+          <div class="prose-blog moment-text !text-[0.95rem] !leading-[1.8]"><Content /></div>
+
+          {d.images.length > 0 && (
+            <div class={`moment-img-wrap mt-4 grid gap-2 ${d.images.length === 1 ? 'grid-cols-1' : [2, 4].includes(d.images.length) ? 'grid-cols-2' : 'grid-cols-3'}`}>
+              {d.images.map((src) => <img src={sitePath(src)} alt="" loading="lazy" class={`moment-img w-full rounded-xl object-cover ${d.images.length === 1 ? 'max-h-80' : 'aspect-square'}`} />)}
+            </div>
+          )}
+          {d.bilibili && (video ? (
+              <figure class="moment-video mt-4" data-aw-embed={video.src}>
+                <button type="button" data-aw-play hidden aria-label="播放视频" data-i18n-label="播放视频">
+                  {poster && <img data-video-poster src={poster.startsWith('/') ? sitePath(poster) : poster} loading="lazy" decoding="async" alt="视频封面" />}
+                  <span><Icon name="play" size={24} /></span>
+                </button>
+                <figcaption><a href={video.href} target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs text-fg-2 hover:text-accent">
+                  <Localized text="在哔哩哔哩观看" /><Icon name="arrowUpRight" size={14} />
+                </a></figcaption>
+              </figure>
+            ) : <p class="mt-4 text-sm text-fg-2"><Localized text="视频地址无效" /></p>)}
+          {d.music && <MomentMusic music={d.music} />}
+          {d.link && (
+            <div class="mt-4 flex flex-wrap gap-2">
+              <a href={sitePath(d.link)} target="_blank" rel="noopener" class="chip press gap-1.5 hover:text-fg"><Icon name="link" size={14} />{new URL(d.link, siteHome()).hostname.replace(/^www\./, '')}</a>
+            </div>
+          )}
+
+          {canReply && d.comment && (
+            <footer class="-mb-2 mt-4 flex items-center gap-1 text-fg-3">
+              <button type="button" id={`reply-button-${m.id}`} aria-haspopup="dialog" aria-controls={`reply-dialog-${m.id}`} aria-expanded="false" class="moment-reply press inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm transition-colors hover:bg-[rgb(var(--fg-rgb)/0.07)] hover:text-fg">
+                <Icon name="message" size={17} />
+                <Localized text="回复" />
+                <span data-reply-count aria-hidden="true" class="text-xs tabular-nums"></span>
+              </button>
+            </footer>
+          )}
+          {canReply && d.comment && (
+            <div data-moment-replies>
+              <div class="moment-thread comment-thread" role="region" aria-labelledby={`reply-button-${m.id}`}>
+                <div data-reply-root class="min-w-0 text-sm text-fg-2"></div>
+              </div>
+              <dialog id={`reply-dialog-${m.id}`} class="moment-dialog comment-thread" data-lenis-prevent aria-labelledby={`reply-title-${m.id}`}>
+                <header class="mb-4 flex items-center gap-3">
+                  <h2 id={`reply-title-${m.id}`} class="font-semibold"><Localized text="回复" /> · <span data-reply-name>{authorConfig.name}</span></h2>
+                  <button type="button" data-close-reply class="press ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent" aria-label="关闭" data-i18n-label="关闭"><Icon name="close" size={18} /></button>
+                </header>
+                <p class="mb-4 line-clamp-2 text-sm leading-relaxed text-fg-2" data-reply-quote></p>
+                <p role="status" class="text-sm text-fg-2" data-reply-status><Localized text="评论加载中…" /></p>
+                <div class="twikoo"><div class="tk-comments" data-reply-composer></div></div>
+              </dialog>
+            </div>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+</div>
+
+<script>
+  import { commentCounts, mountComments, onEditorDone, type CommentCtx } from '../scripts/comments';
+  import { getLanguage, translate } from '../lib/i18n';
+  import { acquireScrollLock } from '../lib/scroll';
+  import { onPage } from '../lib/page';
+  import { sitePath } from '../lib/paths';
+
+  const seen = new WeakSet<HTMLElement>();
+
+  function init() {
+    const wall = document.querySelector<HTMLElement>('[data-moments]');
+    if (!wall || seen.has(wall)) return;
+    seen.add(wall);
+    const ctx: CommentCtx | null = wall.dataset.ctx ? JSON.parse(wall.dataset.ctx) : null;
+    // The page-level controller also stops pending counts and observer callbacks on navigation.
+    const page = new AbortController();
+    document.addEventListener('astro:before-swap', () => page.abort(), { once: true });
+    const momentPath = (id: string) => sitePath(`/moments/${encodeURIComponent(id)}`);
+
+    const cards = [...wall.querySelectorAll<HTMLElement>('[data-moment]')];
+    const grid = wall.querySelector('ol')!;
+    // 每条说说固定在自己的列，媒体和评论加载后只调整这一列的高度。
+    if ('ResizeObserver' in window && grid.dataset.columns !== '1' && cards.length) {
+      const layout = new ResizeObserver(entries => {
+        for (const entry of entries) {
+          const card = entry.target as HTMLElement;
+          const height = entry.borderBoxSize[0].blockSize;
+          card.style.setProperty('--rows', String(Math.ceil((height + 16) / 4)));
+        }
+        grid.dataset.packed = '';
+      });
+      for (const card of cards) layout.observe(card, { box: 'border-box' });
+      page.signal.addEventListener('abort', () => layout.disconnect(), { once: true });
+    }
+    const replyCards = cards.filter((card) => card.querySelector('.moment-reply'));
+    const showCounts = !!ctx && wall.dataset.countReplies === '1';
+    let countRun = 0;
+    const refreshCounts = async () => {
+      if (!showCounts) return;
+      const run = ++countRun;
+      const counts = await commentCounts(ctx, replyCards.map((card) => momentPath(card.dataset.moment!)), page.signal);
+      if (!counts || run !== countRun || page.signal.aborted) return;
+      for (const card of replyCards) {
+        const count = counts[momentPath(card.dataset.moment!)] ?? 0;
+        const el = card.querySelector<HTMLElement>('[data-reply-count]');
+        if (el) el.textContent = count > 0 ? String(count) : '';
+      }
+    };
+    if (showCounts && replyCards.length) {
+      const scheduleCounts = () => {
+        // 初次进入时，让页面过渡先完成再加载评论客户端。
+        const timer = window.setTimeout(() => void refreshCounts(), 380);
+        page.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+      };
+      const button = wall.querySelector('.moment-reply');
+      if (button && 'IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          observer.disconnect();
+          scheduleCounts();
+        }, { rootMargin: '200px' });
+        observer.observe(button);
+        page.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+      } else scheduleCounts();
+    }
+
+    if (ctx) {
+      const mounted = new WeakMap<HTMLElement, Promise<void>>();
+      const mount = (card: HTMLElement) => {
+        let ready = mounted.get(card);
+        if (!ready) {
+          const root = card.querySelector<HTMLElement>('[data-reply-root]')!;
+          ready = mountComments(root, ctx, momentPath(card.dataset.moment!), page.signal);
+          mounted.set(card, ready);
+        }
+        return ready;
+      };
+      const observer = new IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          void mount(entry.target as HTMLElement);
+          observer.unobserve(entry.target);
+        }
+      }, { rootMargin: '150px' });
+      for (const card of replyCards) observer.observe(card);
+      page.signal.addEventListener('abort', () => observer.disconnect(), { once: true });
+      wall.addEventListener('click', async (event) => {
+        // Twikoo 的最后一个操作是回复已有评论。两种入口共用原评论串和草稿。
+        const trigger = (event.target as Element).closest<HTMLElement>('.moment-reply, .tk-action > .tk-action-link:last-child');
+        if (!trigger) return;
+        const card = trigger.closest<HTMLElement>('[data-moment]')!;
+        const button = card.querySelector<HTMLElement>('.moment-reply')!;
+        const comment = trigger.closest<HTMLElement>('.tk-comment');
+        const root = card.querySelector<HTMLElement>('[data-reply-root]')!;
+        const dialog = card.querySelector<HTMLDialogElement>('.moment-dialog')!;
+        if (dialog.open) return;
+        const composer = dialog.querySelector<HTMLElement>('[data-reply-composer]')!;
+        const status = dialog.querySelector<HTMLElement>('[data-reply-status]')!;
+        status.hidden = false;
+        status.textContent = translate(getLanguage(), '评论加载中…');
+        dialog.querySelector('[data-reply-name]')!.textContent = comment?.querySelector('.tk-nick')?.textContent?.trim()
+          || card.querySelector('header p')!.textContent;
+        dialog.querySelector('[data-reply-quote]')!.textContent = comment
+          ? comment.querySelector('.tk-content')?.textContent?.trim() || ''
+          : card.querySelector('.moment-text')?.textContent?.trim() || card.querySelector('time')!.textContent;
+        const ready = mount(card);
+        // 暂存各评论区的高度。其他卡片的请求可能在编辑期间才完成。
+        const previews = [...wall.querySelectorAll<HTMLElement>('.moment-thread')]
+          .map(preview => ({ preview, height: preview.getBoundingClientRect().height }));
+        for (const { preview, height } of previews) preview.style.height = `${height}px`;
+        // 只借用当前编辑器，评论列表始终由原来的 Twikoo 实例在卡片内维护。
+        const marker = document.createComment('reply-editor');
+        const returnEditor = () => {
+          const editor = composer.firstElementChild;
+          if (editor && marker.isConnected) marker.replaceWith(editor);
+        };
+        let detachEditor: (() => void) | undefined;
+        let closed = false;
+        button.setAttribute('aria-expanded', 'true');
+        dialog.showModal();
+        const unlock = acquireScrollLock();
+        const close = () => dialog.close();
+        const restore = () => {
+          closed = true;
+          page.signal.removeEventListener('abort', restore);
+          detachEditor?.();
+          unlock();
+          if (page.signal.aborted) return;
+          returnEditor();
+          marker.remove();
+          composer.replaceChildren();
+          for (const { preview } of previews) preview.style.removeProperty('height');
+          dialog.onclick = null;
+          button.setAttribute('aria-expanded', 'false');
+          trigger.focus({ preventScroll: true });
+          void refreshCounts();
+        };
+        page.signal.addEventListener('abort', restore, { once: true });
+        dialog.addEventListener('close', restore, { once: true, signal: page.signal });
+        dialog.onclick = (click) => {
+          if ((click.target as Element).closest('[data-close-reply]')) return close();
+          if (click.target !== dialog) return;
+          const rect = dialog.getBoundingClientRect();
+          if (click.clientX < rect.left || click.clientX > rect.right || click.clientY < rect.top || click.clientY > rect.bottom) close();
+        };
+        await ready;
+        // 嵌套编辑器由 Twikoo 在点击处理完毕后挂载。
+        requestAnimationFrame(() => {
+          if (closed || !dialog.open || page.signal.aborted) return;
+          const editor = comment
+            ? comment.querySelector<HTMLElement>(':scope > .tk-main > .tk-submit')
+            : root.querySelector<HTMLElement>('.tk-comments > .tk-submit');
+          if (!editor) {
+            status.textContent = translate(getLanguage(), '评论加载失败，请刷新后重试。');
+            return;
+          }
+          status.hidden = true;
+          editor.before(marker);
+          composer.append(editor);
+          detachEditor = onEditorDone(editor, () => {
+            returnEditor();
+            close();
+          });
+          editor.querySelector('textarea')?.focus({ preventScroll: true });
+        });
+      }, { capture: true, signal: page.signal });
+    }
+  }
+
+  onPage(init);
+</script>
+
+<style>
+  .moment-video button, .moment-video :global(iframe) {
+    position: relative; width: 100%; aspect-ratio: 16/9; border: none; border-radius: .9rem; overflow: hidden;
+    background: radial-gradient(circle at 20% 30%, var(--accent-soft), transparent 65%), linear-gradient(125deg, var(--bg-2), var(--accent-soft));
+  }
+  .moment-video button:not([hidden]) { display: grid; place-items: center; }
+  .moment-video button[hidden]:first-child { display: grid !important; visibility: hidden; }
+  .moment-video button::before {
+    content: ''; position: absolute; width: 80%; aspect-ratio: 1; border-radius: 50%;
+    background: repeating-radial-gradient(circle, var(--accent) 0 1px, transparent 1px 14px); opacity: .12;
+  }
+  .moment-video img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .moment-video button > span { position: relative; display: grid; place-items: center; width: 3.35rem; height: 3.35rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
+  .moment-video button:hover > span { background: var(--color-fg); color: var(--bg); }
+  .moment-video figcaption { text-align: right; margin-top: .3rem; }
+  @media (min-width: 48rem) {
+    ol[data-packed] { grid-auto-flow: dense; grid-auto-rows: 4px; row-gap: 0; }
+    ol[data-packed] > li { grid-row-end: span var(--rows); }
+    ol:not([data-columns="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    ol:not([data-columns="1"]) > li:nth-child(odd) { grid-column: 1; }
+    ol:not([data-columns="1"]) > li:nth-child(even) { grid-column: 2; }
+  }
+  @media (min-width: 80rem) {
+    ol[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    ol[data-columns="3"] > li:nth-child(3n+1) { grid-column: 1; }
+    ol[data-columns="3"] > li:nth-child(3n+2) { grid-column: 2; }
+    ol[data-columns="3"] > li:nth-child(3n) { grid-column: 3; }
+  }
+</style>

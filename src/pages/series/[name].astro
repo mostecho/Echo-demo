@@ -1,0 +1,23 @@
+---
+import { sitePath, taxonomySlug } from '../../lib/paths';
+import Localized from '../../components/Localized.astro';
+import Base from '../../layouts/Base.astro';
+import PageHeader from '../../components/PageHeader.astro';
+import PostGrid from '../../components/react/PostGrid';
+import { pagesConfig } from '../../config';
+import { getListedPosts, groupSeries, toLite } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  if (!pagesConfig.series.enable) return [];
+  const groups = groupSeries((await getListedPosts()).map(toLite));
+  return groups.map((g) => ({ params: { name: taxonomySlug(g.name) }, props: { name: g.name, posts: g.posts } }));
+}
+const { name, posts } = Astro.props;
+---
+
+<Base title="系列：{name}" titleArgs={{ name: name! }}>
+  <PageHeader title={name!} desc="共 {count} 篇，按阅读顺序排列" descArgs={{ count: posts.length }}>
+    <a href={sitePath('/series')} class="chip press mt-5"><Localized text="全部系列" /></a>
+  </PageHeader>
+  <PostGrid client:load posts={posts} />
+</Base>

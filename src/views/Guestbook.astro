@@ -1,0 +1,213 @@
+---
+import Comments from '../components/Comments.astro';
+import Localized from '../components/Localized.astro';
+import { Icon } from '../components/react/Icon';
+---
+
+<section class="message-stream" data-message-stream aria-label="留言弹幕" data-i18n-label="留言弹幕">
+  <header class="stream-toolbar">
+    <button type="button" class="stream-compose press" data-stream-compose><Icon name="message" size={16} /><Localized text="写留言" /></button>
+  </header>
+  <div class="stream-lanes" data-stream-lanes inert role="list" aria-label="留言" data-i18n-label="留言"></div>
+  <button class="stream-glass" type="button" data-stream-glass aria-label="点击玻璃切换模糊效果" data-i18n-label="点击玻璃切换模糊效果" aria-pressed="false">
+    <span class="glass-action"><Icon name="eye" size={16} /><span class="glass-reveal"><Localized text="清晰显示" /></span><span class="glass-restore"><Localized text="恢复磨砂" /></span></span>
+  </button>
+  <p class="stream-empty"><Localized text="这里还没有可展示的留言" /></p>
+</section>
+
+<dialog class="stream-dialog" data-stream-dialog aria-label="写留言" data-i18n-label="写留言">
+  <button type="button" class="stream-close press" data-stream-close aria-label="关闭" data-i18n-label="关闭"><Icon name="close" size={18} /></button>
+  <Comments title="写留言" standalone placeholder guestbook eager />
+</dialog>
+
+<script>
+  import { onPage } from '../lib/page';
+  import { acquireScrollLock } from '../lib/scroll';
+  import { motionChange, reduced } from '../lib/motion';
+
+  const initialized = new WeakSet<HTMLElement>();
+  let cleanup: (() => void) | undefined;
+  document.addEventListener('astro:before-swap', () => { cleanup?.(); cleanup = undefined; });
+
+  onPage(() => {
+    const stage = document.querySelector<HTMLElement>('[data-message-stream]');
+    const lanes = stage?.querySelector<HTMLElement>('[data-stream-lanes]');
+    const glass = stage?.querySelector<HTMLButtonElement>('[data-stream-glass]');
+    const dialog = document.querySelector<HTMLDialogElement>('[data-stream-dialog]');
+    if (!stage || !lanes || !glass || !dialog || initialized.has(stage)) return;
+    initialized.add(stage);
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    const compose = stage.querySelector<HTMLButtonElement>('[data-stream-compose]')!;
+    const messages = new Map<string, { node: HTMLElement; animation: Animation }>();
+    const hovering = new Set<HTMLElement>();
+    let glassHover: HTMLElement | undefined;
+    let visible = true;
+    let release: (() => void) | undefined;
+    let frame = 0;
+    const sync = () => {
+      for (const { node, animation } of messages.values()) {
+        if (!animation) continue;
+        if (!visible || document.hidden || reduced() || hovering.has(node) || node === glassHover || node === document.activeElement) animation.pause();
+        else animation.play();
+      }
+    };
+    glass.addEventListener('click', () => {
+      const revealed = glass.getAttribute('aria-pressed') !== 'true';
+      glass.setAttribute('aria-pressed', String(revealed));
+      lanes.inert = !revealed;
+      if (!revealed) {
+        glassHover = undefined;
+        sync();
+      }
+    }, { signal });
+    stage.addEventListener('pointermove', (event) => {
+      const next = glass.contains(event.target as Node)
+        ? document.elementsFromPoint(event.clientX, event.clientY).find((element) => element.classList.contains('stream-message')) as HTMLElement | undefined
+        : undefined;
+      if (next === glassHover) return;
+      glassHover = next;
+      sync();
+    }, { signal, passive: true });
+    stage.addEventListener('pointerleave', () => { glassHover = undefined; sync(); }, { signal });
+    compose.addEventListener('click', () => {
+      dialog.showModal();
+      release = acquireScrollLock();
+      dialog.querySelector<HTMLTextAreaElement>('textarea')?.focus();
+    }, { signal });
+    dialog.querySelector('[data-stream-close]')!.addEventListener('click', () => dialog.close(), { signal });
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) { const r = dialog.getBoundingClientRect(); if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) dialog.close(); } }, { signal });
+    dialog.addEventListener('close', () => { release?.(); release = undefined; compose.focus({ preventScroll: true }); }, { signal });
+    document.addEventListener('visibilitychange', sync, { signal });
+    document.addEventListener(motionChange, () => { layout(); sync(); }, { signal });
+    const inView = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+    inView.observe(stage);
+
+    const layout = () => {
+      const width = lanes.clientWidth;
+      const height = lanes.clientHeight;
+      const rows = Math.max(3, Math.floor(height / 66));
+      const groups = Array.from({ length: rows }, () => [] as { node: HTMLElement; animation: Animation }[]);
+      let index = 0;
+      for (const message of messages.values()) groups[index++ % rows].push(message);
+      for (const [lane, group] of groups.entries()) {
+        const widest = Math.max(0, ...group.map(({ node }) => node.offsetWidth));
+        const distance = Math.max(width + widest + 48, group.reduce((sum, { node }) => sum + node.offsetWidth + 60, 0));
+        const duration = distance / 48 * 1000;
+        let cursor = distance * ((0.23 + lane * 0.173) % 1);
+        for (const { node, animation } of group) {
+          cursor += node.offsetWidth;
+          node.style.top = `${lane * (height / rows) + 8}px`;
+          (animation.effect as KeyframeEffect).setKeyframes([{ transform: `translateX(${width + 24}px)` }, { transform: `translateX(${width + 24 - distance}px)` }]);
+          animation.effect!.updateTiming({ duration });
+          animation.currentTime = (cursor % distance) / distance * duration;
+          cursor += 60;
+        }
+      }
+    };
+    const comments = dialog.querySelector('#comment-root');
+    let previous = '';
+    const render = () => {
+      frame = 0;
+      if (!comments) return;
+      const records = new Map<string, { text: string; author: string }>();
+      for (const comment of comments.querySelectorAll('.tk-comments-container > .tk-comment > .tk-main')) {
+        if (comment.querySelector('.tk-tag-yellow')) continue;
+        const body = comment.querySelector(':scope > .tk-content');
+        if (body?.querySelector('.tk-ruser')) continue;
+        const text = body?.textContent?.replace(/\s+/g, ' ').trim();
+        if (!text) continue;
+        const author = comment.querySelector(':scope > .tk-row .tk-nick')?.textContent?.trim() ?? '';
+        const key = author + '\n' + text;
+        records.set(key, { text, author });
+        if (records.size === 60) break;
+      }
+      const signature = JSON.stringify([...records]);
+      if (signature === previous) return;
+      previous = signature;
+      for (const [key, { node, animation }] of messages) {
+        if (records.has(key)) continue;
+        animation.cancel();
+        hovering.delete(node);
+        node.remove();
+        messages.delete(key);
+      }
+      for (const [key, { text, author }] of records) {
+        if (messages.has(key)) continue;
+        const node = document.createElement('span');
+        node.className = 'stream-message';
+        node.setAttribute('role', 'listitem');
+        node.tabIndex = 0;
+        node.title = text;
+        if (author) {
+          const name = document.createElement('strong');
+          name.textContent = author;
+          node.append(name);
+        }
+        const content = document.createElement('span');
+        content.textContent = text;
+        node.append(content);
+        lanes.append(node);
+        const duration = (lanes.clientWidth + node.offsetWidth + 48) / 48 * 1000;
+        const animation = node.animate([{ transform: `translateX(${lanes.clientWidth + 24}px)` }, { transform: `translateX(${-node.offsetWidth - 24}px)` }], { duration, iterations: Infinity, easing: 'linear' });
+        animation.currentTime = (0.15 + messages.size * 0.137 % 0.7) * duration;
+        messages.set(key, { node, animation });
+        node.addEventListener('pointerenter', () => { hovering.add(node); sync(); }, { signal });
+        node.addEventListener('pointerleave', () => { hovering.delete(node); sync(); }, { signal });
+        node.addEventListener('focus', sync, { signal });
+        node.addEventListener('blur', sync, { signal });
+      }
+      stage.toggleAttribute('data-has-messages', messages.size > 0);
+      layout();
+      sync();
+    };
+    const observer = new MutationObserver(() => { if (!frame) frame = requestAnimationFrame(render); });
+    if (comments) observer.observe(comments, { childList: true, subtree: true, characterData: true });
+    const resize = new ResizeObserver(() => { layout(); sync(); });
+    resize.observe(lanes);
+    render();
+    cleanup = () => {
+      listeners.abort();
+      observer.disconnect();
+      inView.disconnect();
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+      for (const { animation } of messages.values()) animation?.cancel();
+      dialog.close();
+      release?.();
+    };
+  });
+</script>
+
+<style>
+  .message-stream { position: relative; isolation: isolate; display: grid; place-items: center; min-height: clamp(32rem, 72dvh, 46rem); overflow: hidden; border: 1px solid var(--color-line); border-radius: 2rem; background: radial-gradient(ellipse at 12% 20%, var(--accent-soft), transparent 60%), radial-gradient(ellipse at 85% 85%, var(--accent-soft), transparent 50%), var(--bg-2); }
+  .message-stream::before { content: ''; position: absolute; inset: 0; z-index: -1; background-image: radial-gradient(circle, rgb(var(--fg-rgb) / 0.12) 1px, transparent 1px); background-size: 1.4rem 1.4rem; mask-image: linear-gradient(115deg, #000, transparent 60%); }
+  .stream-toolbar { position: absolute; inset: 1rem 1rem auto; display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; z-index: 3; }
+  .stream-compose { display: flex; align-items: center; gap: 0.5rem; padding: 0.65rem 1rem; border-radius: 999px; background: var(--accent); color: var(--bg); font-size: 0.8rem; font-weight: 600; }
+  .stream-lanes { position: absolute; inset: 5rem 0 2.5rem; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+  .stream-lanes :global(.stream-message) { position: absolute; left: 0; display: inline-flex; align-items: center; gap: 0.6rem; max-width: min(25rem, 80vw); padding: 0.65rem 1rem; border: 1px solid var(--color-line); border-radius: 999px; background: var(--bg-2); box-shadow: 0 4px 18px rgb(0 0 0 / 0.04); color: var(--color-fg-2); font-size: 0.85rem; white-space: nowrap; cursor: default; }
+  .stream-lanes :global(.stream-message strong) { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; color: var(--accent); font-size: 0.7rem; font-weight: 500; }
+  .stream-lanes :global(.stream-message > span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .stream-lanes :global(.stream-message > *) { transition: opacity 180ms ease; }
+  .stream-lanes[inert] { filter: blur(5px); }
+  .stream-lanes[inert] :global(.stream-message) { background: color-mix(in srgb, var(--bg-2) 88%, var(--accent)); }
+  .stream-lanes[inert] :global(.stream-message > *) { opacity: 0; }
+  .stream-lanes :global(.stream-message:is(:hover, :focus-visible)) { border-color: var(--accent); z-index: 2; }
+  .stream-glass { position: absolute; inset: 0; z-index: 1; display: grid; align-items: end; justify-items: center; width: 100%; height: 100%; padding: 1.4rem; border-radius: inherit; cursor: pointer; }
+  .stream-glass::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--bg-2) 44%, transparent); transition: opacity 220ms ease; }
+  .stream-glass[aria-pressed="true"]::before { opacity: 0; }
+  .stream-glass:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+  .glass-action { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.7rem; border: 1px solid var(--color-line); border-radius: 999px; background: var(--bg-2); color: var(--color-fg); font-size: 0.75rem; }
+  .glass-restore, .stream-glass[aria-pressed="true"] .glass-reveal { display: none; }
+  .stream-glass[aria-pressed="true"] .glass-restore { display: inline; }
+  .stream-empty { position: absolute; inset: 50% 1rem auto; z-index: 2; pointer-events: none; color: var(--color-fg-2); font-size: 0.75rem; text-align: center; }
+  .message-stream[data-has-messages] .stream-empty { display: none; }
+  .stream-dialog { position: fixed; inset: 0; width: min(43rem, calc(100% - 1.5rem)); max-height: 85dvh; margin: auto; padding: 1.75rem; border: 1px solid var(--color-line); border-radius: 1.5rem; background: var(--bg); color: var(--color-fg); }
+  .stream-dialog::backdrop { background: rgb(0 0 0 / 0.4); backdrop-filter: blur(6px); }
+  .stream-close { position: absolute; top: 1rem; right: 1rem; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--accent-soft); }
+  @media (max-width: 480px) { .stream-toolbar { inset-inline: 0.7rem; } .stream-compose { padding-inline: 0.75rem; } .stream-dialog { padding: 1.15rem; } }
+  :global(html[data-motion="off"]) .stream-lanes { display: flex; align-content: start; align-items: start; flex-wrap: wrap; gap: 0.75rem; padding: 1rem; overflow-y: auto; mask-image: none; }
+  :global(html[data-motion="off"]) .stream-lanes :global(.stream-message) { position: static; transform: none !important; max-width: 100%; }
+  :global(html[data-motion="off"]) .stream-glass[aria-pressed="true"] { pointer-events: none; }
+  :global(html[data-motion="off"]) .stream-glass[aria-pressed="true"] .glass-action { pointer-events: auto; }
+</style>

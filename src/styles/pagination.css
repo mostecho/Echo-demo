@@ -1,0 +1,27 @@
+.post-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.25rem, 1vw, 0.625rem);
+  margin-top: 2.5rem;
+  color: var(--color-fg-3);
+}
+.page-number {
+  display: grid;
+  width: 3rem;
+  min-width: 0;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid rgb(var(--fg-rgb) / 0.12);
+  border-radius: 50%;
+  background: var(--glass);
+  color: var(--color-fg-2);
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+.page-number:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.page-number[aria-current="page"] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+@media (max-width: 540px) {
+  .page-number { width: 2.5rem; font-size: 0.9rem; }
+  .post-pagination > [aria-hidden] { font-size: 0.75rem; }
+}

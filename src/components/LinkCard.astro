@@ -1,0 +1,94 @@
+---
+import { Icon } from './react/Icon';
+import { siteHome, sitePath } from '../lib/paths';
+
+interface Props {
+  name: string;
+  url: string;
+  desc?: string;
+  avatar?: string;
+  containAvatar?: boolean;
+  riseIndex?: number;
+}
+
+const { name, url, desc, avatar, containAvatar, riseIndex } = Astro.props;
+const href = sitePath(url);
+let host = url;
+try {
+  host = new URL(href, siteHome()).hostname.replace(/^www\./, '') || url;
+} catch {
+  // Keep the configured URL if it cannot be resolved as a host.
+}
+---
+
+<a
+  href={href}
+  target="_blank"
+  rel="noopener"
+  aria-label={`访问 ${name}（新标签页）`}
+  data-i18n-label="访问 {name}（新标签页）"
+  data-i18n-args={JSON.stringify({ name })}
+  class:list={['link-card glass relative flex min-h-14 min-w-0 items-center gap-2.5 px-2.5 py-2', { rise: riseIndex !== undefined }]}
+  style={riseIndex === undefined ? undefined : `--i:${riseIndex}`}
+>
+  <span class="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-[0.62rem] bg-accent-soft text-sm font-semibold text-accent">
+    <span aria-hidden="true">{Array.from(name)[0]}</span>
+    {avatar && (
+      <img
+        src={sitePath(avatar)}
+        alt=""
+        width="32"
+        height="32"
+        loading="lazy"
+        decoding="async"
+        class:list={['absolute inset-0 size-full', containAvatar ? 'bg-[#fafafa] object-contain p-0.5' : 'bg-[var(--bg-2)] object-cover']}
+        data-link-avatar
+      />
+    )}
+  </span>
+  <div class="min-w-0 flex-1">
+    <h3 class="truncate text-sm font-semibold leading-5">{name}</h3>
+    <p class="relative truncate text-xs leading-4 text-fg-2">
+      <span class="link-description" title={desc || href}>{desc || host}</span>
+      <span class="link-host absolute inset-0 truncate text-accent" aria-hidden="true" title={href}>{host}</span>
+    </p>
+  </div>
+  <span class="link-arrow grid size-6 shrink-0 place-items-center rounded-full text-fg-3" aria-hidden="true">
+    <Icon name="arrowUpRight" size={16} />
+  </span>
+</a>
+
+<script>
+  import { onPage } from '../lib/page';
+
+  const seen = new WeakSet<HTMLImageElement>();
+  onPage(() => {
+    for (const image of document.querySelectorAll<HTMLImageElement>('[data-link-avatar]')) {
+      if (seen.has(image)) continue;
+      seen.add(image);
+      const fallback = () => image.remove();
+      if (image.complete && !image.naturalWidth) fallback();
+      else image.addEventListener('error', fallback, { once: true });
+    }
+  });
+</script>
+
+<style>
+  .link-card {
+    border-radius: 0.95rem;
+    box-shadow: none;
+    transition: background 180ms ease, border-color 180ms ease, transform 220ms var(--spring);
+  }
+  .link-card:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+    background: var(--glass-hover);
+  }
+  .link-host, .link-description { display: block; overflow: hidden; text-overflow: ellipsis; transition: opacity 160ms ease, translate 180ms ease; }
+  .link-host { opacity: 0; translate: 0 4px; pointer-events: none; }
+  .link-card:is(:hover, :focus-visible) .link-description { opacity: 0; translate: 0 -4px; }
+  .link-card:is(:hover, :focus-visible) .link-host { opacity: 1; translate: 0; pointer-events: auto; }
+  .link-card:is(:hover, :focus-visible) .link-arrow {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+</style>

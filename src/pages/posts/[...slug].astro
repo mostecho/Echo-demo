@@ -1,0 +1,254 @@
+---
+import '../../styles/article-widgets.css';
+import Localized from '../../components/Localized.astro';
+import { postPath, taxonomyPath, sitePath } from '../../lib/paths';
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Comments from '../../components/Comments.astro';
+import EncryptedContent from '../../components/EncryptedContent.astro';
+import MathStyles from '../../components/MathStyles.astro';
+import VisitMetric from '../../components/VisitMetric.astro';
+import SeriesCard from '../../components/SeriesCard.astro';
+import ShareBar from '../../components/ShareBar.astro';
+import PostLink from '../../components/PostLink.astro';
+import StaticCover from '../../components/StaticCover.astro';
+import { Icon } from '../../components/react/Icon';
+import { analyticsConfig, articleConfig, authorConfig, commentReady, pagesConfig, siteConfig } from '../../config';
+import { fmtDate, fmtWords } from '../../lib/format';
+import { getListedPosts, getPosts, groupSeries, relatedPosts, toLite } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const all = await getPosts();
+  const listed = await getListedPosts();
+  const entries = listed.map(toLite);
+  const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
+  const { sidebar } = articleConfig;
+  const limit = Math.max(0, Math.floor(sidebar.recentLimit));
+  const latest = [...listed].sort((a, b) =>
+    (b.data.updated ?? b.data.date).valueOf() - (a.data.updated ?? a.data.date).valueOf()
+  );
+  const seriesGroups = pagesConfig.series.enable ? groupSeries(entries) : [];
+  return all.map((post) => {
+    const picks = new Set(post.data.sidebarPosts ?? sidebar.featured);
+    picks.delete(post.id);
+    const featured = Array.from(picks).flatMap((slug) => bySlug.get(slug) ?? []);
+    // 先排除本篇和推荐项，再取最近更新，避免两张卡片重复。
+    const recent = latest.slice(0, limit + featured.length + 1)
+      .filter((entry) => entry.id !== post.id && !picks.has(entry.id))
+      .slice(0, limit)
+      .map((entry) => bySlug.get(entry.id)!);
+    const i = listed.findIndex((p) => p.id === post.id);
+    const prev = i >= 0 ? listed[i + 1] : undefined;
+    const next = i >= 0 ? listed[i - 1] : undefined;
+    // 上下篇已经有封面卡片，推荐位留给其他相关文章。
+    const related = articleConfig.related.enable && !post.data.hidden
+      ? relatedPosts(post, articleConfig.prevNext ? listed.filter(p => p !== prev && p !== next) : listed, articleConfig.related.limit)
+      : [];
+    return {
+      params: { slug: post.id },
+      props: {
+        post,
+        // 隐藏文章不参与上下篇、最近更新与相关文章
+        prev: prev ? toLite(prev) : null,
+        next: next ? toLite(next) : null,
+        featured, recent,
+        related,
+        series: post.data.series && !post.data.hidden ? seriesGroups.find((g) => g.name === post.data.series) ?? null : null,
+      },
+    };
+  });
+}
+
+const { post, prev, next, featured, recent, related, series } = Astro.props;
+const { sidebar } = articleConfig;
+const { Content, headings, remarkPluginFrontmatter } = await render(post);
+const meta = toLite(post);
+const lang = post.data.lang || siteConfig.lang;
+const encrypted = meta.encrypted;
+const showToc = articleConfig.toc && post.data.toc && !encrypted;
+const toc = showToc ? headings.filter((h) => h.depth === 2 || h.depth === 3) : [];
+const showAside = post.data.aside && (sidebar.author || sidebar.info || featured.length > 0 || recent.length > 0 || !!series || toc.length > 0);
+const showComments = post.data.comment && commentReady();
+const busuanzi = __BLOG_PUBLISH__ && analyticsConfig.busuanzi.enable && analyticsConfig.busuanzi.pagePv;
+
+const last = post.data.updated ?? post.data.date;
+const staleDays = Math.floor((Date.now() - last.valueOf()) / 86400000);
+const stale = articleConfig.expire.days > 0 && staleDays > articleConfig.expire.days;
+const staleText = articleConfig.expire.text.replace('{days}', String(staleDays)).replace('{date}', fmtDate(meta.updated ?? meta.date));
+const permalink = new URL(postPath(meta.slug), Astro.site ?? siteConfig.url).href;
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: meta.title,
+    description: meta.description,
+    datePublished: post.data.date.toISOString(),
+    dateModified: last.toISOString(),
+    author: { '@type': 'Person', name: authorConfig.name },
+    mainEntityOfPage: permalink,
+    inLanguage: lang,
+    ...(meta.cover ? { image: new URL(sitePath(meta.cover), permalink).href } : {}),
+    keywords: meta.tags.join(','),
+  },
+];
+---
+
+<Base title={meta.title} description={meta.description} image={meta.cover} lang={lang} type="article" noindex={post.data.hidden} jsonLd={jsonLd}>
+  <Fragment slot="head">{remarkPluginFrontmatter.themeHasMath && <MathStyles />}</Fragment>
+  <article>
+    <div class="focus-dim mb-4">
+      <a href={sitePath(pagesConfig.posts.enable ? '/posts/' : '/')} data-back class="glass press inline-flex h-10 items-center gap-2 px-4 text-sm text-fg-2 hover:text-fg" style="border-radius:999px"><Icon name="arrowLeft" size={16} /><Localized text="返回" /></a>
+    </div>
+    <header data-post-hero class="focus-dim relative flex min-h-[22rem] items-end overflow-hidden text-white sm:min-h-[27rem]" style="border-radius:1.5rem;box-shadow:var(--shadow)">
+      <div data-post-cover class="absolute inset-0 overflow-hidden rounded-[inherit]">
+        <StaticCover slug={meta.slug} title={meta.title} cover={meta.cover} priority />
+        <div class="absolute inset-0 bg-gradient-to-t from-[rgb(8_9_12/0.86)] via-[rgb(8_9_12/0.28)] to-transparent"></div>
+      </div>
+      <div class="relative flex w-full flex-col gap-4 p-6 sm:p-10 lg:p-12">
+        <div data-post-labels class="flex flex-wrap items-center gap-2">
+          {articleConfig.meta.category && <a href={pagesConfig.categories.enable ? taxonomyPath('categories', meta.category) : undefined} class="inline-flex h-7 items-center rounded-full bg-black/30 px-3 text-xs text-white/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] backdrop-blur-xl transition hover:bg-black/45">{meta.category}</a>}
+          {meta.pinned && <span class="inline-flex h-7 items-center gap-1 rounded-full bg-black/30 px-3 text-xs text-white/90 backdrop-blur-xl"><Icon name="pin" size={12} /><Localized text="置顶" /></span>}
+          {encrypted && <span class="inline-flex h-7 items-center gap-1 rounded-full bg-black/30 px-3 text-xs text-white/90 backdrop-blur-xl"><Localized text="已加密" /></span>}
+        </div>
+        <h1 class="display-heading w-fit max-w-[22ch] text-[clamp(2rem,5.2vw,3.9rem)] font-semibold leading-[1.16] [text-wrap:balance]">{meta.title}</h1>
+        <div data-post-meta class="flex flex-col gap-4">
+          <div class="mono flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-white/60">
+            {articleConfig.meta.date && <span class="inline-flex items-center gap-1.5"><Icon name="calendar" size={13} />{fmtDate(meta.date)}</span>}
+            {articleConfig.meta.readingTime && <span class="inline-flex items-center gap-1.5"><Icon name="clock" size={13} />{meta.minutes} min</span>}
+            {articleConfig.meta.wordCount && <span class="inline-flex items-center gap-1.5"><Icon name="text" size={13} /><Localized text="{count} 字" args={{ count: fmtWords(meta.words) }} /></span>}
+            {busuanzi && <VisitMetric metric="page_pv" />}
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div data-post-content class:list={['mt-5 grid gap-5', showAside && 'lg:grid-cols-[minmax(0,1fr)_300px]']}>
+      <div class="min-w-0">
+        <div data-article class="surface px-6 py-9 sm:px-12 sm:py-14">
+          {stale && (
+            <aside class="mb-8 flex gap-3 rounded-2xl bg-accent-soft px-4 py-3 text-sm leading-relaxed text-fg">
+              <Icon name="clock" size={18} className="mt-0.5 shrink-0 text-accent" />
+              <span>{staleText}</span>
+            </aside>
+          )}
+          <div class="prose-blog mx-auto max-w-[44rem]" lang={lang}>
+            {encrypted ? (
+              <EncryptedContent password={post.data.password!} hint={post.data.passwordHint}>
+                <Content />
+              </EncryptedContent>
+            ) : (
+              <Content />
+            )}
+          </div>
+          <ShareBar url={permalink} title={meta.title} copyright={post.data.copyright} />
+          {meta.tags.length > 0 && (
+            <div class="mx-auto mt-6 flex max-w-[44rem] flex-wrap justify-center gap-2">
+              {meta.tags.map((t) => <a class="chip max-w-full" href={pagesConfig.tags.enable ? taxonomyPath('tags', t) : undefined}><Icon name="hash" size={12} /><span class="truncate">{t}</span></a>)}
+            </div>
+          )}
+        </div>
+
+        {!showAside && series && <SeriesCard name={series.name} posts={series.posts} current={meta.slug} />}
+
+        {articleConfig.reward.enable && articleConfig.reward.list.length > 0 && (
+          <section class="glass focus-dim mt-5 p-7 text-center">
+            <h2 class="text-lg font-semibold tracking-tight">{articleConfig.reward.title}</h2>
+            <p class="mt-1 text-sm text-fg-2">{articleConfig.reward.desc}</p>
+            <div class="mt-5 flex flex-wrap justify-center gap-5">
+              {articleConfig.reward.list.map((r) => (
+                <figure class="w-36"><img src={sitePath(r.qrcode)} alt={r.name} class="aspect-square w-full rounded-2xl object-cover" loading="lazy" /><figcaption class="mt-2 text-xs text-fg-3">{r.name}</figcaption></figure>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {articleConfig.prevNext && (prev || next) && (
+          <nav aria-label="上下篇" data-i18n-label="上下篇" class:list={['focus-dim mt-5 grid gap-4', prev && next && 'sm:grid-cols-2']}>
+            {prev && <PostLink post={prev} direction="prev" />}
+            {next && <PostLink post={next} direction="next" />}
+          </nav>
+        )}
+
+        {related.length > 0 && (
+          <section class="focus-dim mt-8">
+            <h2 class="display-heading mb-4 flex items-center gap-2 px-1 text-lg font-semibold">
+              <Icon name="book" size={19} className="text-accent" /><Localized text="相关文章" />
+            </h2>
+            <div class="grid gap-3">
+              {related.map((post) => <PostLink post={post} />)}
+            </div>
+          </section>
+        )}
+
+        {showComments && <Comments />}
+      </div>
+
+      {showAside && (
+        <aside class="flex min-w-0 flex-col gap-4" data-post-sidebar>
+          {sidebar.author && <section class="glass focus-dim p-5" aria-label="关于作者" data-i18n-label="关于作者">
+            <div class="flex items-center gap-3">
+              {authorConfig.avatar ? (
+                <img src={sitePath(authorConfig.avatar)} alt="" width="48" height="48" class="size-12 shrink-0 rounded-full object-cover ring-2 ring-accent-soft" />
+              ) : (
+                <span class="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-lg font-semibold text-accent">{Array.from(authorConfig.name)[0]}</span>
+              )}
+              <div class="min-w-0 flex-1">
+                <p class="display-heading truncate font-semibold">{authorConfig.name}</p>
+                <p class="truncate text-xs leading-relaxed text-fg-3">{siteConfig.subtitle}</p>
+              </div>
+              {pagesConfig.about.enable && (
+                <a href={sitePath('/about/')} class="press inline-flex shrink-0 items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1.5 text-xs font-medium text-accent" aria-label="关于作者" data-i18n-label="关于作者">
+                  <Localized text="主页" /><Icon name="arrowRight" size={12} />
+                </a>
+              )}
+            </div>
+            {authorConfig.bio && <p class="mt-3 border-t border-line pt-3 text-[0.8125rem] leading-relaxed text-fg-2">{authorConfig.bio}</p>}
+          </section>}
+
+          {sidebar.info && <section class="glass focus-dim p-5 text-sm">
+            <dl class="space-y-2.5 text-xs tabular-nums">
+              <div class="flex justify-between"><dt class="text-fg-3"><Localized text="发布" /></dt><dd>{fmtDate(meta.date)}</dd></div>
+              {meta.updated && <div class="flex justify-between"><dt class="text-fg-3"><Localized text="更新" /></dt><dd>{fmtDate(meta.updated)}</dd></div>}
+              <div class="flex justify-between"><dt class="text-fg-3"><Localized text="分类" /></dt><dd><a class="hover:text-accent" href={pagesConfig.categories.enable ? taxonomyPath('categories', meta.category) : undefined}>{meta.category}</a></dd></div>
+              <div class="flex justify-between"><dt class="text-fg-3"><Localized text="字数" /></dt><dd>{meta.words}</dd></div>
+              <div class="flex justify-between"><dt class="text-fg-3"><Localized text="阅读" /></dt><dd><Localized text="约 {count} 分钟" args={{ count: meta.minutes }} /></dd></div>
+            </dl>
+            {articleConfig.focusMode && <button type="button" data-focus-toggle class="chip press mt-4 h-9 w-full justify-center gap-2 text-sm"><Icon name="lamp" size={15} /><Localized text="专注阅读" /></button>}
+          </section>}
+
+          {[
+            { kind: 'featured', title: sidebar.featuredTitle, posts: featured },
+            { kind: 'recent', title: '最近更新', posts: recent },
+          ].map(({ kind, title, posts }) => posts.length > 0 && (
+            <section class="glass focus-dim p-5" data-sidebar-section={kind}>
+              <h2 class="mb-3 text-sm font-medium text-fg-2"><Localized text={title} /></h2>
+              <ul class="space-y-3">
+                {posts.map((r) => (
+                  <li>
+                    <a href={postPath(r.slug)} class="group block">
+                      <span class="line-clamp-2 text-[0.8125rem] leading-snug text-fg-2 transition-colors group-hover:text-fg">{r.title}</span>
+                      <time class="mono text-[0.68rem] text-fg-3">{fmtDate(r.updated ?? r.date)}</time>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <div class="flex flex-col gap-4 lg:sticky lg:top-6">
+            {series && <SeriesCard name={series.name} posts={series.posts} current={meta.slug} aside />}
+            {toc.length > 0 && (
+              <section class="glass focus-dim p-5">
+                <h2 class="mb-3 text-sm font-medium text-fg-2"><Localized text="目录" /></h2>
+                <nav class="toc max-h-[38vh] overflow-y-auto" data-lenis-prevent aria-label="文章目录" data-i18n-label="文章目录">
+                  <span class="toc-bar"></span>
+                  {toc.map((h) => <a href={`#${h.slug}`} data-astro-history="replace" data-id={h.slug} data-depth={h.depth}>{h.text}</a>)}
+                </nav>
+              </section>
+            )}
+          </div>
+        </aside>
+      )}
+    </div>
+  </article>
+</Base>

@@ -1,0 +1,10 @@
+---
+import { Cover } from './react/Cover';
+import { sitePath } from '../lib/paths';
+
+interface Props { slug: string; title: string; cover?: string; priority?: boolean }
+const { slug, title, cover, priority } = Astro.props;
+---
+<Cover slug={slug} title={title} />
+{cover && <img data-static-cover src={sitePath(cover)} alt="" loading={priority ? 'eager' : 'lazy'}
+  fetchpriority={priority ? 'high' : undefined} decoding="async" class="absolute inset-0 size-full object-cover" />}

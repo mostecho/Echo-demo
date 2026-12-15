@@ -1,0 +1,89 @@
+---
+import Localized from './Localized.astro';
+import StaticCover from './StaticCover.astro';
+import { Icon } from './react/Icon';
+import { fmtDate } from '../lib/format';
+import { postPath } from '../lib/paths';
+import type { PostLite } from '../lib/posts';
+
+interface Props {
+  post: PostLite;
+  direction?: 'prev' | 'next';
+}
+const { post, direction } = Astro.props;
+---
+
+<a class:list={['post-link', direction ?? 'related']} href={postPath(post.slug)}>
+  <span class="cover" aria-hidden="true">
+    <StaticCover slug={post.slug} title={post.title} cover={post.cover} />
+  </span>
+  <span class="caption">
+    {direction ? (
+      <span class="direction">
+        {direction === 'prev' && <Icon name="arrowLeft" size={16} />}
+        <Localized text={direction === 'prev' ? '上一篇' : '下一篇'} />
+        {direction === 'next' && <Icon name="arrowRight" size={16} />}
+      </span>
+    ) : (
+      <span class="metadata">
+        <span class="truncate">{post.category}</span>
+        <time class="mono" datetime={post.date}>{fmtDate(post.date)}</time>
+      </span>
+    )}
+    <span class="title line-clamp-2">{post.title}</span>
+  </span>
+  {!direction && <Icon name="arrowUpRight" size={18} className="related-arrow" />}
+</a>
+
+<style>
+  .post-link {
+    display: grid;
+    position: relative;
+    min-width: 0;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 1.4rem;
+    box-shadow: var(--shadow);
+  }
+  .cover { position: relative; overflow: hidden; }
+  .cover > :global(*) { transition: scale 380ms var(--spring-soft); }
+  .caption { display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; min-width: 0; }
+  .title { font-size: 1.05rem; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+  .prev, .next { min-height: 10.5rem; color: white; background: #191c28; }
+  .prev .cover, .next .cover { position: absolute; inset: 0; z-index: -1; }
+  .prev .caption, .next .caption {
+    padding: 1.4rem;
+    justify-content: end;
+    background: linear-gradient(to top, #080b16e6, #080b168a 56%, #080b1614);
+  }
+  .direction { display: flex; align-items: center; gap: 0.4rem; font-size: 0.83rem; font-weight: 550; }
+  .next .caption { text-align: end; }
+  .next .direction { justify-content: end; }
+  .related {
+    grid-template-columns: clamp(7rem, 32%, 17rem) minmax(0, 1fr) auto;
+    gap: clamp(0.9rem, 2vw, 1.6rem);
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--color-line);
+    padding-right: 1.5rem;
+  }
+  .related .cover { align-self: stretch; min-height: clamp(7rem, 10vw, 9rem); }
+  .related .caption { padding-block: 1rem; }
+  .metadata { display: flex; align-items: center; gap: 0.75rem; font-size: 0.78rem; color: var(--color-fg-2); }
+  .metadata span { color: var(--accent); font-weight: 600; }
+  .metadata time { white-space: nowrap; font-size: 0.73rem; }
+  .related :global(.related-arrow) { color: var(--color-fg-3); }
+  .related:hover, .related:focus-visible { color: var(--accent); border-color: var(--accent); }
+  @media (hover: hover) {
+    :global(html[data-motion="on"]) .post-link:hover .cover > :global(*) { scale: 1.06; }
+  }
+  @media (max-width: 639px) {
+    .prev, .next { min-height: 8rem; }
+    .prev .caption, .next .caption { padding: 1.1rem; }
+    .related { grid-template-columns: 32% minmax(0, 1fr); padding-right: 0.8rem; }
+    .related :global(.related-arrow) { display: none; }
+    .related .cover { min-height: 6.5rem; }
+    .title { font-size: 0.95rem; }
+    .metadata { gap: 0.45rem; }
+  }
+</style>

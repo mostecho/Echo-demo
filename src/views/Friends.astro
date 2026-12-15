@@ -1,0 +1,38 @@
+---
+import Localized from '../components/Localized.astro';
+import Comments from '../components/Comments.astro';
+import LinkCard from '../components/LinkCard.astro';
+import { pagesConfig, siteConfig } from '../config';
+import { FRIENDS } from '../data/friends';
+
+const cfg = pagesConfig.friends;
+const list = cfg.shuffle ? [...FRIENDS].sort(() => Math.random() - 0.5) : FRIENDS;
+const groups = [...new Set(list.map((f) => f.group ?? '友链'))].map((name) => ({ name, items: list.filter((f) => (f.group ?? '友链') === name) }));
+---
+
+<div class="space-y-7">
+  {groups.map((g, gi) => (
+    <section>
+      {groups.length > 1 && <h2 class="mb-2.5 px-1 text-sm font-medium text-fg-2">{g.name}</h2>}
+      <div class="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {g.items.map((friend, i) => (
+          <LinkCard {...friend} riseIndex={Math.min(gi * 3 + i + 2, 9)} />
+        ))}
+      </div>
+    </section>
+  ))}
+</div>
+
+{cfg.apply.enable && (
+  <section class="glass rise mt-10 max-w-[54rem] p-5 sm:p-8" style="--i:8">
+    <h2 class="text-lg font-semibold tracking-tight"><Localized text={cfg.apply.title} /></h2>
+    <p class="mt-2 text-sm leading-relaxed text-fg-2"><Localized text={cfg.apply.text} /></p>
+    <dl class="mt-5 grid gap-x-8 gap-y-2 text-sm [overflow-wrap:anywhere] sm:grid-cols-[auto_1fr]">
+      <dt class="text-fg-3"><Localized text="名称" /></dt><dd>{siteConfig.title}</dd>
+      <dt class="text-fg-3"><Localized text="简介" /></dt><dd>{siteConfig.description}</dd>
+      <dt class="text-fg-3"><Localized text="地址" /></dt><dd>{siteConfig.url}</dd>
+    </dl>
+  </section>
+)}
+
+{cfg.comment && <Comments title="友链留言" standalone />}

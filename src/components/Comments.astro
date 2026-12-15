@@ -1,0 +1,67 @@
+---
+import Localized from './Localized.astro';
+import { activeComment, commentConfig } from '../config';
+import { Icon } from './react/Icon';
+
+interface Props {
+  /** 评论未启用时，是否显示配置提示（留言板用） */
+  placeholder?: boolean;
+  title?: string;
+  standalone?: boolean;
+  guestbook?: boolean;
+  eager?: boolean;
+}
+const { placeholder = false, title = '评论', standalone = false, guestbook = false, eager = false } = Astro.props;
+const active = activeComment();
+const lazy = commentConfig.lazy && !eager;
+---
+
+{
+  active ? (
+    <section id="comments" aria-labelledby="comments-title" class:list={['comment-thread focus-dim min-w-0', guestbook ? 'guestbook-thread mx-auto w-full max-w-[48rem]' : 'glass mt-8 p-4 sm:p-7', standalone && !guestbook && 'max-w-[54rem]']} data-lazy={lazy ? '1' : '0'} data-config={JSON.stringify(active)}>
+      <h2 id="comments-title" class="display-heading mb-4 flex items-center gap-3 text-xl font-semibold sm:mb-5">
+        <span class="grid size-10 shrink-0 place-items-center rounded-[0.9rem] bg-accent-soft text-accent"><Icon name="message" size={18} /></span>
+        <Localized text={title} />
+      </h2>
+      <div id="comment-root" class="min-h-24 min-w-0 text-sm text-fg-2"><Localized text={lazy ? '评论将在滚动到这里时加载…' : '评论加载中…'} /></div>
+    </section>
+  ) : (
+    placeholder && (
+      <section class="glass mt-6 p-8 text-center text-sm leading-relaxed text-fg-2">
+        <p class="text-base font-medium text-fg"><Localized text="评论系统尚未配置" /></p>
+        <p class="mt-2">
+          设置 <code class="mono rounded bg-[rgb(var(--fg-rgb)/0.08)] px-1.5 py-0.5">PUBLIC_COMMENT_PROVIDER=twikoo</code> 并填写 PUBLIC_TWIKOO_ENV_ID 后即可使用。
+        </p>
+      </section>
+    )
+  )
+}
+
+<script>
+  import { onPage } from '../lib/page';
+  import { mountComments, type CommentCtx } from '../scripts/comments';
+
+  const initialized = new WeakSet<HTMLElement>();
+  let controller: AbortController | undefined;
+  document.addEventListener('astro:before-swap', () => controller?.abort());
+
+  onPage(() => {
+    const box = document.querySelector<HTMLElement>('#comments[data-config]');
+    const root = box?.querySelector<HTMLElement>('#comment-root');
+    if (!box || !root || initialized.has(box)) return;
+    initialized.add(box);
+    controller = new AbortController();
+    const { signal } = controller;
+    const ctx: CommentCtx = JSON.parse(box.dataset.config!);
+    const path = location.pathname;
+    const mount = () => { if (!signal.aborted) void mountComments(root, ctx, path, signal); };
+    if (box.dataset.lazy === '0' || !('IntersectionObserver' in window)) { mount(); return; }
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      io.disconnect();
+      mount();
+    }, { rootMargin: '400px' });
+    signal.addEventListener('abort', () => io.disconnect(), { once: true });
+    io.observe(box);
+  });
+</script>

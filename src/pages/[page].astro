@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import { pagesConfig, type PageKey } from '../config';
+import About from '../views/About.astro';
+import Archive from '../views/Archive.astro';
+import Categories from '../views/Categories.astro';
+import Friends from '../views/Friends.astro';
+import Gallery from '../views/Gallery.astro';
+import Guestbook from '../views/Guestbook.astro';
+import Moments from '../views/Moments.astro';
+import Posts from '../views/Posts.astro';
+import Series from '../views/Series.astro';
+import Tags from '../views/Tags.astro';
+import Timeline from '../views/Timeline.astro';
+import Tools from '../views/Tools.astro';
+
+/** 页面注册表：键名就是页面地址。新增页面时在 src/config.ts 的 pagesConfig 加配置、在 views/ 加视图、再在这里登记 */
+const VIEWS: Record<PageKey, any> = {
+  posts: Posts, archive: Archive, categories: Categories, tags: Tags, series: Series, moments: Moments, friends: Friends,
+  about: About, guestbook: Guestbook, gallery: Gallery, tools: Tools, timeline: Timeline,
+};
+
+/** 只为 enable: true 的页面生成路由 */
+export function getStaticPaths() {
+  return Object.entries(pagesConfig)
+    .filter(([, cfg]) => cfg.enable)
+    .map(([page]) => ({ params: { page } }));
+}
+
+const key = Astro.params.page as PageKey;
+const cfg = pagesConfig[key];
+const View = VIEWS[key];
+// 相册使用沉浸式瀑布流时，页面铺满整屏
+const wall = key === 'gallery' && pagesConfig.gallery.layout === 'wall';
+---
+
+<Base title={cfg.title} description={cfg.description} wide={wall}>
+  {!wall && key !== 'about' && <PageHeader localizeTitle title={cfg.title} desc={cfg.description} />}
+  <View />
+</Base>

@@ -1,0 +1,26 @@
+---
+import Localized from './Localized.astro';
+import { Icon } from './react/Icon';
+
+interface Props {
+  metric: 'page_pv' | 'site_pv' | 'site_uv';
+  variant?: 'compact' | 'card';
+}
+
+const { metric, variant = 'compact' } = Astro.props;
+const labels = { page_pv: '本文阅读', site_pv: '总访问', site_uv: '访客' };
+const icons = { page_pv: 'eye', site_pv: 'chart', site_uv: 'users' } as const;
+const compact = variant === 'compact';
+---
+
+{compact ? (
+  <span data-visit-metric={metric} class="visit-metric inline-flex items-center gap-1.5 tabular-nums" hidden>
+    <Icon name={icons[metric]} size={13} />
+    <span><Localized text={labels[metric]} /> <span data-visit-value></span></span>
+  </span>
+) : (
+  <div class="visit-metric min-w-0 rounded-2xl border border-line px-4 py-3" data-visit-metric={metric} hidden>
+    <dt class="flex items-center gap-1.5 text-xs text-fg-2"><Icon name={icons[metric]} size={14} /><Localized text={labels[metric]} /></dt>
+    <dd data-visit-value class="mt-1 text-xl font-semibold tabular-nums">—</dd>
+  </div>
+)}

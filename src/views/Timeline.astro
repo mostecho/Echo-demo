@@ -1,0 +1,83 @@
+---
+import Localized from '../components/Localized.astro';
+import { TIMELINE } from '../data/timeline';
+import type { TimelineEvent } from '../data/timeline';
+import { Icon } from '../components/react/Icon';
+
+const groups = new Map<string, { entry: TimelineEvent; dateLabel: string; datetime?: string; order: number }[]>();
+function isoDate(value: string) {
+  const match = /^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/.exec(value.trim());
+  if (!match || match[1] === '0000') return;
+  const [year, month, day] = match.slice(1);
+  const full = `${year}-${month ?? '01'}-${day ?? '01'}`;
+  const date = new Date(full);
+  if (!Number.isFinite(date.valueOf()) || date.toISOString().slice(0, 10) !== full) return;
+  return { year, label: month ? [month, day].filter(Boolean).join('.') : year, value: match[0], sort: full };
+}
+
+const events = TIMELINE.map((entry) => ({ entry, date: isoDate(entry.date) }))
+  .sort((a, b) => (b.date?.sort ?? '').localeCompare(a.date?.sort ?? ''));
+for (const [order, { entry, date }] of events.entries()) {
+  const year = date?.year ?? '其他日期';
+  const dateLabel = date?.label ?? entry.date;
+  const group = groups.get(year) ?? [];
+  group.push({ entry, dateLabel, datetime: date?.value, order });
+  groups.set(year, group);
+}
+---
+
+<div class="max-w-[65rem] space-y-8 sm:space-y-10">
+  {groups.size === 0 && <p class="text-fg-2"><Localized text="暂无时间轴记录" /></p>}
+  {[...groups].map(([year, group]) => (
+    <section class="grid items-start gap-3 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-5 lg:grid-cols-[10rem_minmax(0,1fr)]">
+      <h2 class="timeline-year display-heading text-[clamp(2rem,5vw,4rem)] font-semibold leading-none tabular-nums sm:sticky sm:top-24"><Localized text={year} /></h2>
+      <ol data-reveal class="timeline-rail grid min-w-0 gap-3">
+        {group.map(({ entry, dateLabel, datetime, order }) => (
+          <li class="timeline-event glass rise relative grid min-w-0 gap-2 p-4 md:grid-cols-[5rem_minmax(0,1fr)] md:items-start md:gap-5 md:p-5" style={`--i:${Math.min(order + 2, 8)}`}>
+            <div class="mono mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-accent">
+              <Icon name="calendar" size={14} />
+              {datetime ? <time datetime={datetime} aria-label={entry.date}>{dateLabel}</time> : <span>{dateLabel}</span>}
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                <h3 class="display-heading text-lg font-semibold tracking-tight [overflow-wrap:anywhere]">{entry.title}</h3>
+                {entry.tag && <span class="chip h-6!">{entry.tag}</span>}
+              </div>
+              {entry.desc && <p class="mt-1.5 text-sm leading-relaxed text-fg-2">{entry.desc}</p>}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  ))}
+</div>
+
+<style>
+  .timeline-year { color: var(--color-fg-2); }
+  .timeline-rail {
+    --rail-inset: 1.45rem;
+    position: relative;
+    padding-inline-start: var(--rail-inset);
+  }
+  .timeline-rail::before {
+    content: '';
+    position: absolute;
+    inset-block: 1.35rem 1.1rem;
+    inset-inline-start: 0.35rem;
+    width: 1px;
+    background: linear-gradient(var(--accent), var(--color-line) 85%, transparent);
+  }
+  .timeline-event { border-radius: 1.15rem; }
+  .timeline-event::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: calc(0.35rem - var(--rail-inset) - 5px);
+    top: 1.15rem;
+    width: 9px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    background: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent-soft);
+  }
+</style>

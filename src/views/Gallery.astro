@@ -1,0 +1,35 @@
+---
+import Localized from '../components/Localized.astro';
+import PhotoWall from '../components/react/PhotoWall';
+import { pagesConfig } from '../config';
+import { getGallery } from '../data/gallery';
+
+const cfg = pagesConfig.gallery;
+const { photos: PHOTOS, albums: ALBUMS } = getGallery();
+---
+
+{!PHOTOS.length ? (
+  <p class="glass mx-auto mt-16 max-w-xl p-10 text-center text-fg-2"><Localized text="还没有照片" /></p>
+) : cfg.layout === 'wall' ? (
+  <PhotoWall client:only="react" photos={PHOTOS} albums={ALBUMS.map((a) => ({ name: a.name, desc: a.desc }))} />
+) : (
+  <div class="space-y-16">
+    {ALBUMS.map((a, ai) => (
+      <section class="rise" style={`--i:${Math.min(ai + 2, 8)}`}>
+        <header class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 class="text-2xl font-semibold tracking-tight">{a.name}</h2>
+          <span class="mono text-xs text-fg-3">{a.photos.length} 张</span>
+        </header>
+        {a.desc && <p class="mb-5 text-sm text-fg-2">{a.desc}</p>}
+        <div class="moment-img-wrap columns-2 gap-3 sm:columns-3 lg:columns-4">
+          {a.photos.map((p) => (
+            <figure class="glass glow mb-3 overflow-hidden" style="break-inside:avoid">
+              <img src={p.md} alt={p.title} width={p.w} height={p.h} loading="lazy" decoding="async" class="moment-img w-full object-cover" style={`aspect-ratio:${p.w}/${p.h};background:${p.color}`} />
+              <figcaption class="px-3.5 py-2.5 text-xs text-fg-2">{p.title}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+)}

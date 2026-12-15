@@ -1,0 +1,9 @@
+---
+interface Props { type?: 'tip' | 'warn' | 'note' }
+const { type = 'note' } = Astro.props;
+const label = { tip: '提示', warn: '注意', note: '说明' }[type];
+---
+<aside class="callout rounded-2xl border border-[rgb(var(--fg-rgb)/0.1)] bg-[rgb(var(--fg-rgb)/0.04)] px-5 py-4 text-[0.95rem] leading-relaxed" data-type={type}>
+  <p class="mono mb-1 text-xs tracking-wide text-accent">{label}</p>
+  <div class="text-fg-2"><slot /></div>
+</aside>

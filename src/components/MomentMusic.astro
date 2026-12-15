@@ -1,0 +1,113 @@
+---
+import Localized from './Localized.astro';
+import { Icon } from './react/Icon';
+import { siteHome, sitePath } from '../lib/paths';
+import { musicURL, netEaseSongId, type MusicTrack } from '../lib/music';
+import { pagesConfig } from '../config';
+import { Repeat, Volume2, VolumeX } from 'lucide-react';
+
+interface Props {
+  music: string | MusicTrack;
+}
+
+const { music } = Astro.props;
+const custom = typeof music === 'object' ? music : undefined;
+const base = siteHome();
+function mediaURL(value: string) {
+  const resolved = musicURL(sitePath(value.trim()), base);
+  if (!resolved) return;
+  if (/^[a-z][a-z\d+.-]*:|^\/\//i.test(value.trim())) return resolved;
+  const { pathname, search, hash } = new URL(resolved);
+  return (pathname.startsWith('//') ? '/.' : '') + pathname + search + hash;
+}
+const href = mediaURL(custom?.url ?? String(music));
+const id = href ? netEaseSongId(href) : undefined;
+const track = custom && href ? { ...custom, url: href, cover: custom.cover ? mediaURL(custom.cover) : undefined } : undefined;
+const playable = !!track || !!id;
+---
+
+{href && (
+  <div class="moment-music mt-4" data-music-player={playable ? '' : undefined} data-song-id={id}
+    data-track={track ? JSON.stringify(track) : undefined} data-meting-api={id ? pagesConfig.moments.music.api : undefined}>
+    <div class="music-art">
+      <Icon name="headphones" size={20} />
+      <img data-music-cover alt="" hidden loading="lazy" decoding="async" />
+    </div>
+    <div class="music-details">
+      <p class="music-title" data-music-title>{custom?.name ?? <Localized text={id ? '网易云音乐' : '听这首歌'} />}</p>
+      <p class="music-artist" data-music-artist>{custom?.artist ?? ''}</p>
+    </div>
+    {playable && <button class="music-toggle press" type="button" data-music-toggle disabled aria-label="播放音乐" data-i18n-label="播放音乐">
+      <span class="music-play"><Icon name="play" size={16} /></span>
+      <span class="music-pause"><Icon name="pause" size={16} /></span>
+    </button>}
+    {playable && <div class="music-timeline">
+      <input type="range" data-music-seek min="0" max="1000" value="0" disabled aria-label="播放进度" data-i18n-label="播放进度" />
+      <span class="music-clock" data-music-clock>0:00 / 0:00</span>
+    </div>}
+    <div class="music-bottom">
+      <span data-music-status class="music-status" role="status"></span>
+      {playable && <div class="music-options">
+        <button type="button" data-music-mute aria-pressed="false" aria-label="切换静音" data-i18n-label="切换静音"><span class="music-unmuted"><Volume2 size={14} /></span><span class="music-muted"><VolumeX size={14} /></span></button>
+        <input type="range" data-music-volume min="0" max="1" step="0.05" value="0.5" aria-label="音量" data-i18n-label="音量" />
+        <button type="button" data-music-loop aria-pressed="false" aria-label="切换循环播放" data-i18n-label="切换循环播放"><Repeat size={14} /></button>
+      </div>}
+      <a href={href} target="_blank" rel="noopener" class="music-source" aria-label="在音乐平台打开" data-i18n-label="在音乐平台打开">
+        <Localized text="在音乐平台打开" /><Icon name="arrowUpRight" size={12} />
+      </a>
+    </div>
+    {playable && <audio preload="none" data-music-audio></audio>}
+  </div>
+)}
+
+<script>
+  import '../scripts/music';
+</script>
+
+<style>
+  .moment-music {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.4rem 0.65rem;
+    max-width: 29rem;
+    padding: 0.65rem 0.75rem 0.5rem;
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: radial-gradient(ellipse at top left, var(--accent-soft), transparent 75%), var(--bg-2);
+  }
+  .music-art { position: relative; display: grid; place-items: center; width: 3rem; height: 3rem; overflow: hidden; border-radius: 0.6rem; background: rgb(var(--fg-rgb) / 0.05); color: var(--accent); }
+  .music-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .music-details { min-width: 0; }
+  .music-title, .music-artist { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .music-title { font-size: 0.875rem; font-weight: 650; line-height: 1.35; }
+  .music-artist { margin-top: 0.18rem; font-size: 0.72rem; color: var(--color-fg-2); }
+  .music-artist:empty { display: none; }
+  .music-toggle { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+  .music-toggle:disabled { opacity: 0.4; }
+  .music-pause, .music-play { grid-area: 1 / 1; display: flex; transition: opacity 160ms ease, scale 200ms var(--spring); }
+  .music-pause, .moment-music:global(.is-playing) .music-play { opacity: 0; scale: 0.65; }
+  .moment-music:global(.is-playing) .music-pause { opacity: 1; scale: 1; }
+  .music-play { margin-left: 0.12rem; }
+  .moment-music[data-music-player] .music-art { border-radius: 50%; box-shadow: 0 0 0 2px var(--color-line); }
+  .moment-music[data-music-player] .music-art img { animation: spin-record 14s linear infinite paused; }
+  .moment-music:global(.is-playing) .music-art img { animation-play-state: running; }
+  @keyframes spin-record { to { transform: rotate(1turn); } }
+  .music-timeline { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.65rem; }
+  .music-timeline input { min-width: 0; width: 100%; height: 0.8rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+  .music-clock { flex: none; font-size: 0.67rem; color: var(--color-fg-2); font-variant-numeric: tabular-nums; }
+  .music-bottom { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.2rem 0.6rem; font-size: 0.7rem; color: var(--color-fg-2); }
+  .moment-music:not([data-music-player]) .music-bottom { grid-column: 2 / -1; justify-content: flex-start; }
+  .music-status { flex-basis: 100%; overflow-wrap: anywhere; }
+  .music-status:empty { display: none; }
+  .music-options { display: flex; align-items: center; gap: 0.35rem; }
+  .music-options button { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 0.35rem; cursor: pointer; }
+  .music-options button:is(:hover, [aria-pressed="true"]) { background: var(--accent-soft); color: var(--accent); }
+  .music-options input { width: 2.8rem; min-width: 0; height: 0.6rem; margin: 0; accent-color: var(--accent); }
+  .music-muted, [data-music-mute][aria-pressed="true"] .music-unmuted { display: none; }
+  [data-music-mute][aria-pressed="true"] .music-muted { display: inline; }
+  .music-source { display: inline-flex; align-items: center; gap: 0.2rem; margin-inline-start: auto; min-height: 1.5rem; }
+  .moment-music:not([data-music-player]) .music-source { margin-inline-start: 0; }
+  .music-source:hover { color: var(--accent); }
+  .moment-music :is(button, input, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+</style>

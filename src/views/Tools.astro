@@ -1,0 +1,20 @@
+---
+import LinkCard from '../components/LinkCard.astro';
+import { TOOLS } from '../data/tools';
+---
+
+<div class="space-y-8">
+  {TOOLS.map((g, gi) => (
+    <section class="rise" style={`--i:${Math.min(gi + 2, 8)}`}>
+      <div class="mb-3.5 px-0.5">
+        <h2 class="display-heading text-xl font-semibold">{g.title}</h2>
+        {g.desc && <p class="mt-1 text-sm text-fg-2">{g.desc}</p>}
+      </div>
+      <ul class="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {g.items.map((tool) => (
+          <li class="min-w-0"><LinkCard {...tool} containAvatar /></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>

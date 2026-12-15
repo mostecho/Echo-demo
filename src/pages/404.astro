@@ -1,0 +1,46 @@
+---
+import { sitePath } from '../lib/paths';
+import Localized from '../components/Localized.astro';
+import Base from '../layouts/Base.astro';
+import { Icon } from '../components/react/Icon';
+import PostLink from '../components/PostLink.astro';
+import { errorPageConfig, pagesConfig, searchConfig } from '../config';
+import { getListedPosts, toLite } from '../lib/posts';
+
+const recent = errorPageConfig.recommend ? (await getListedPosts()).slice(0, 3).map(toLite) : [];
+---
+
+<Base title="404" noindex>
+  <div class="mx-auto max-w-5xl">
+    <section class="glass rise grid items-center gap-7 p-7 sm:p-12 md:grid-cols-[2fr_3fr] md:gap-12">
+      <div class="code" aria-hidden="true">4<span class="orbit"></span>4</div>
+      <div>
+        <h1 class="display-heading text-3xl font-semibold tracking-tight sm:text-4xl"><Localized text={errorPageConfig.title} /></h1>
+        <p class="mt-3 leading-relaxed text-fg-2"><Localized text={errorPageConfig.text} /></p>
+        <nav class="mt-6 flex flex-wrap items-center gap-2">
+          <a class="press home" href={sitePath('/')}><Icon name="home" size={16} /><Localized text="回到首页" /></a>
+          {searchConfig.enable && <button class="press" type="button" data-find-post><Icon name="search" size={16} /><Localized text="搜索" /></button>}
+          {pagesConfig.archive.enable && <a class="press" href={sitePath('/archive/')}><Icon name="archive" size={16} /><Localized text="浏览归档" /></a>}
+        </nav>
+      </div>
+    </section>
+    {recent.length > 0 && <section class="rise mt-9" style="--i:1">
+      <h2 class="mb-4 text-lg font-semibold"><Localized text="最近发布" /></h2>
+      <div class="grid gap-3">{recent.map(post => <PostLink post={post} />)}</div>
+    </section>}
+  </div>
+</Base>
+<script>
+  import { onPage } from '../lib/page';
+  onPage(() => {
+    const search = document.querySelector<HTMLButtonElement>('[data-find-post]');
+    if (search) search.onclick = () => window.dispatchEvent(new Event('blog:search'));
+  });
+</script>
+<style>
+  .code { display: flex; align-items: center; justify-content: center; font-size: clamp(5rem,12vw,9.5rem); font-weight: 700; line-height: 1; }
+  .orbit { width: .68em; height: .68em; position: relative; border-radius: 50%; border: .09em solid var(--accent); margin: .04em .025em 0; }
+  .orbit::after { content: ''; position: absolute; width: .14em; height: .14em; right: -.06em; top: -.06em; border-radius: 50%; background: var(--color-fg); box-shadow: 0 0 0 .035em var(--bg-2); }
+  nav > * { display: inline-flex; gap: .5rem; align-items: center; padding: .75rem 1rem; background: var(--glass); border-radius: 2rem; font-size: .88rem; }
+  nav .home { background: var(--accent); color: var(--on-accent); }
+</style>

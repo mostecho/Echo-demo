@@ -1,0 +1,44 @@
+---
+title: 使用 MDX 导入 Astro 组件
+date: 2026-12-16
+description: 一个真实导入的 Callout 组件，展示属性和子内容的写法。
+category: 功能演示
+tags: [Echo, 教程, 功能演示]
+series: Echo 功能演示
+seriesOrder: 6
+cover: /demo/summit.webp
+---
+
+import Callout from '../../components/Callout.astro';
+
+## 文件与导入
+
+这篇文章保存为 `src/content/posts/mdx-demo.mdx`。在 Front Matter 后导入组件，再写 JSX。
+
+```mdx
+import Callout from '../../components/Callout.astro';
+
+<Callout type="tip">
+  <p>这个区域由 Astro 组件渲染。</p>
+</Callout>
+```
+
+## 实际效果
+
+<Callout type="tip">
+  <p>这个区域由 Astro 组件渲染。</p>
+</Callout>
+
+<Callout type="warn">
+  <p>文章移入子目录后，需要调整组件的相对导入路径。</p>
+</Callout>
+
+<Callout type="note">
+  <p>Callout 的 type 支持 tip、warn 和 note。</p>
+</Callout>
+
+## 自定义组件
+
+组件源文件位于 `src/components/Callout.astro`。可添加自己的 `.astro` 文件，再以同样方式导入。需要展示大括号和配置源码时，放进代码块，避免被 MDX 当作表达式。
+
+MDX 的完整说明见 Echo 独立文档的“Markdown 与 MDX”。

@@ -1,0 +1,57 @@
+---
+import { analyticsConfig, authorConfig, footerConfig, pagesConfig, seoConfig, siteConfig } from '../config';
+import { sitePath } from '../lib/paths';
+import { Icon } from './react/Icon';
+import Localized from './Localized.astro';
+import VisitMetric from './VisitMetric.astro';
+
+const year = new Date().getFullYear();
+const years = footerConfig.startYear < year ? `${footerConfig.startYear} – ${year}` : String(year);
+const days = Math.max(0, Math.floor((Date.now() - new Date(siteConfig.since).valueOf()) / 86400000));
+const counter = analyticsConfig.busuanzi;
+const busuanzi = __BLOG_PUBLISH__ && counter.enable;
+const links = footerConfig.links.filter(({ href }) =>
+  (href !== '/sitemap-index.xml' || (__BLOG_PUBLISH__ && seoConfig.sitemap.enable)) &&
+  (href !== '/rss.xml' || seoConfig.rss.enable),
+);
+---
+
+<footer class="site-footer focus-dim">
+  <div class="footer-main">
+    <div class="min-w-0">
+      <p class="footer-copyright">© {years} <span>By</span> <a href={sitePath(pagesConfig.about.enable ? '/about/' : '/')} class="font-semibold">{authorConfig.name}</a></p>
+      {footerConfig.poweredBy && (
+        <p class="footer-credit">
+          <span><Localized text="框架" /> <a href="https://astro.build" target="_blank" rel="noopener">Astro</a></span>
+          <span><Localized text="主题" /> {footerConfig.theme.href ? <a href={sitePath(footerConfig.theme.href)} target="_blank" rel="noopener">{footerConfig.theme.name}</a> : footerConfig.theme.name}</span>
+        </p>
+      )}
+    </div>
+    <div class="footer-links">
+      {links.map(({ href, name }) => <a href={sitePath(href)} class="footer-link">{name}</a>)}
+      {footerConfig.license.href && <a href={footerConfig.license.href} target="_blank" rel="noopener" class="footer-link inline-flex items-center gap-1.5" title="主题代码协议" data-i18n-title="主题代码协议"><Icon name="code" size={17} />{footerConfig.license.name}</a>}
+    </div>
+  </div>
+  <div class="footer-details">
+    {footerConfig.runtime && <span data-runtime={siteConfig.since} data-i18n="已运行 {count} 天" data-i18n-args={JSON.stringify({ count: days })}>已运行 {days} 天</span>}
+    {busuanzi && counter.sitePv && <VisitMetric metric="site_pv" />}
+    {busuanzi && counter.siteUv && <VisitMetric metric="site_uv" />}
+    {footerConfig.beian.map((b) => <a href={sitePath(b.href)} target="_blank" rel="noopener">{b.name}</a>)}
+    {footerConfig.note && <span>{footerConfig.note}</span>}
+  </div>
+</footer>
+
+<style>
+  .site-footer { margin-top: clamp(3.5rem, 7vw, 6rem); border-top: 1px solid var(--color-line); padding-top: 1.75rem; }
+  .footer-main { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem 2rem; flex-wrap: wrap; }
+  .footer-copyright { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem; font-size: clamp(0.95rem, 1.3vw, 1.1rem); line-height: 1.6; }
+  .footer-credit, .footer-details { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; color: var(--color-fg-2); font-size: 0.8rem; line-height: 1.7; }
+  .footer-credit { margin-top: 0.4rem; }
+  .footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.4rem; font-size: 0.85rem; font-weight: 500; }
+  .footer-link { min-height: 2.5rem; align-content: center; }
+  .footer-details { margin-top: 1rem; font-size: 0.75rem; }
+  .footer-details:empty { display: none; }
+  a { transition: color 150ms ease; }
+  a:hover { color: var(--accent); }
+  @media (max-width: 40rem) { .footer-main { gap: 0.8rem; } .footer-links { width: 100%; gap: 0.5rem 1.25rem; } }
+</style>

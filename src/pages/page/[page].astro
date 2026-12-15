@@ -1,0 +1,17 @@
+---
+import Home from '../../views/Home.astro';
+import { getHomeFeed } from '../../lib/home';
+
+export async function getStaticPaths() {
+  const { ordinary, size, totalPages } = await getHomeFeed();
+  return Array.from({ length: totalPages - 1 }, (_, i) => {
+    const page = i + 2;
+    return {
+      params: { page: String(page) },
+      props: { page, totalPages, posts: ordinary.slice((page - 1) * size, page * size) },
+    };
+  });
+}
+---
+
+<Home {...Astro.props} />

@@ -1,0 +1,26 @@
+---
+import Localized from '../components/Localized.astro';
+import PostsExplorer from '../components/react/PostsExplorer';
+import { pagesConfig } from '../config';
+import { postHref } from '../lib/format';
+import { countBy, getListedPosts, toLite } from '../lib/posts';
+
+const posts = (await getListedPosts()).map((entry) => {
+  const { slug, title, description, date, category, tags, cover, pinned, minutes, words } = toLite(entry);
+  return { slug, title, description, date, category, tags: tags.slice(0, 2), cover, pinned, minutes, words };
+});
+const categories = countBy(posts.map((p) => p.category));
+---
+
+{posts.length ? <PostsExplorer client:load posts={posts} categories={categories} defaultView={pagesConfig.posts.defaultView} />
+  : <p class="glass p-10 text-center text-fg-2"><Localized text="还没有文章" /></p>}
+
+
+<noscript>
+  <section class="mt-8">
+    <h2 class="display-heading text-xl font-semibold"><Localized text="全部文章" /></h2>
+    <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+      {posts.map(({ slug, title }) => <li><a class="text-accent hover:underline" href={postHref(slug)}>{title}</a></li>)}
+    </ul>
+  </section>
+</noscript>

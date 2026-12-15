@@ -1,0 +1,41 @@
+---
+import Localized from './Localized.astro';
+import { postPath, taxonomyPath } from '../lib/paths';
+import type { PostLite } from '../lib/posts';
+import { Icon } from './react/Icon';
+
+interface Props {
+  name: string;
+  posts: PostLite[];
+  current: string;
+  aside?: boolean;
+}
+const { name, posts, current, aside = false } = Astro.props;
+const i = posts.findIndex((p) => p.slug === current);
+const prev = posts[i - 1];
+const next = posts[i + 1];
+---
+
+<section class:list={['glass focus-dim p-5', !aside && 'mt-5']} aria-label={`系列：${name}`}>
+  <div class="mb-3 flex items-center justify-between gap-3">
+    <a href={taxonomyPath('series', name)} class="flex items-center gap-2 text-sm font-medium hover:text-accent"><Icon name="book" size={16} className="text-accent" />{name}</a>
+    <span class="mono text-xs text-fg-3">{i + 1} / {posts.length}</span>
+  </div>
+  <ol class:list={['space-y-1', aside && 'max-h-[26vh] overflow-y-auto']} data-lenis-prevent={aside ? '' : undefined}>
+    {posts.map((p, n) => (
+      <li>
+        {p.slug === current ? (
+          <span class="flex items-baseline gap-3 rounded-xl bg-accent-soft px-3 py-2 text-sm text-accent"><span class="mono text-xs">{String(n + 1).padStart(2, '0')}</span>{p.title}</span>
+        ) : (
+          <a href={postPath(p.slug)} class="flex items-baseline gap-3 rounded-xl px-3 py-2 text-sm text-fg-2 transition-colors hover:bg-[rgb(var(--fg-rgb)/0.06)] hover:text-fg"><span class="mono text-xs text-fg-3">{String(n + 1).padStart(2, '0')}</span>{p.title}</a>
+        )}
+      </li>
+    ))}
+  </ol>
+  {(prev || next) && (
+    <div class="mt-3 flex justify-between gap-3 border-t border-[rgb(var(--fg-rgb)/0.08)] pt-3 text-xs text-fg-3">
+      {prev ? <a href={postPath(prev.slug)} class="flex items-center gap-1 hover:text-fg"><Icon name="arrowLeft" size={13} /><Localized text="上一篇" /></a> : <span />}
+      {next ? <a href={postPath(next.slug)} class="flex items-center gap-1 hover:text-fg"><Localized text="下一篇" /><Icon name="arrowRight" size={13} /></a> : <span />}
+    </div>
+  )}
+</section>
