@@ -46,7 +46,7 @@ const posts = defineCollection({
       /** 草稿：只在开发环境显示 */
       draft: z.boolean().default(false),
       /** 外链文章：作为首页置顶卡片展示并直接打开该地址，不生成站内文章页 */
-      external: z.url().optional(),
+      external: z.url({ protocol: /^https?$/ }).optional(),
 
       /** 加密：正文在构建时用密码加密，读者输入密码后在浏览器里解锁 */
       encrypted: z.boolean().default(false),

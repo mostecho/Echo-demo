@@ -16,7 +16,7 @@ npm run dev
 
 ## 使用教程
 
-完整教程见独立的 [Echo 文档站](https://mostecho.github.io/Echo-docs/)。首页置顶卡片会直接打开使用文档。
+在线体验见 [Echo 演示站](https://mostecho.github.io/Echo-demo/)，安装、配置、写作和部署见 [Echo 文档站](https://mostecho.github.io/Echo-docs/)。
 
 ## 常用命令
 

@@ -18,6 +18,24 @@ import { optimizeImages } from './optimize-images.mjs';
 import { resolvePersonality } from '../src/lib/personality.ts';
 import { fitAlgoliaRecord } from './search-index.mjs';
 
+test('external card URLs accept only complete HTTP and HTTPS addresses', async () => {
+  const source = readFileSync(new URL('../src/content.config.ts', import.meta.url), 'utf8')
+    .replace("import { defineCollection } from 'astro:content';", 'const defineCollection = (collection) => collection;')
+    .replace("import { glob } from 'astro/loaders';", 'const glob = (options) => options;')
+    .replace("'astro/zod'", JSON.stringify(import.meta.resolve('astro/zod')))
+    .replace("'../scripts/content-ids.mjs'", JSON.stringify(new URL('./content-ids.mjs', import.meta.url).href));
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } });
+  const { collections } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  const article = { title: 'External card', date: '2026-12-16', sticky: 10 };
+  assert.ok(collections.posts.schema.safeParse(article).success);
+  for (const external of ['https://docs.example.com/guide/?lang=zh#start', 'http://example.com/']) {
+    assert.equal(collections.posts.schema.parse({ ...article, external }).external, external);
+  }
+  for (const external of ['', '/guide/', 'javascript:alert(1)', 'mailto:hello@example.com', 'ftp://example.com/', 'data:text/html,hello']) {
+    assert.equal(collections.posts.schema.safeParse({ ...article, external }).success, false, external);
+  }
+});
+
 test('Algolia keeps stable IDs and fits UTF-8 text in the record budget', () => {
   const doc = { id: 'post:sample', title: '示例', text: '汉🙂"\\'.repeat(2500) };
   const record = fitAlgoliaRecord(doc);

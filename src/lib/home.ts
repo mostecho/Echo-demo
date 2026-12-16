@@ -1,13 +1,12 @@
 import { homeConfig } from '../config';
-import { countBy, getListedPosts, getPosts, toLite } from './posts';
+import { countBy, getPosts, toLite } from './posts';
 
 export async function getHomeFeed() {
-  const local = (await getListedPosts()).filter((post) => post.data.home).map(toLite);
-  const externalPinned = (await getPosts())
-    .filter((post) => post.data.external && post.data.home && post.data.pinned)
+  const visible = (await getPosts()).filter((post) => post.data.home && !post.data.hidden);
+  const local = visible.filter((post) => !post.data.external).map(toLite);
+  const pinned = visible.filter((post) => post.data.pinned)
+    .sort((a, b) => b.data.weight - a.data.weight || b.data.date.valueOf() - a.data.date.valueOf())
     .map(toLite);
-  const pinned = [...local.filter((post) => post.pinned), ...externalPinned]
-    .sort((a, b) => b.weight - a.weight || b.date.localeCompare(a.date));
   const ordinary = local.filter((post) => !post.pinned);
   const configuredSize = Math.floor(homeConfig.postsPerPage);
   const size = Number.isFinite(configuredSize) && configuredSize > 0 ? configuredSize : 12;

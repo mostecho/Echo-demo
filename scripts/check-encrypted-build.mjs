@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
@@ -15,6 +15,14 @@ const body = `${id}-private-body`;
 const summary = `${id}-private-summary`;
 const hidden = `${id}-hidden`;
 const draft = `${id}-draft`;
+const externalCases = [
+  { name: 'external', options: 'sticky: 1000000' },
+  { name: 'external-hidden', options: 'sticky: 1000000\nhidden: true' },
+  { name: 'external-off-home', options: 'sticky: 1000000\nhome: false' },
+  { name: 'external-unpinned', options: '' },
+  { name: 'external-draft', options: 'sticky: 1000000\ndraft: true' },
+];
+const externalTaxonomy = `${id}-external-taxonomy`;
 const origin = 'https://theme-check.github.io';
 const base = '/notebook';
 const browserChecks = Boolean(process.env.PLAYWRIGHT_MODULE);
@@ -109,8 +117,11 @@ try {
   writeFileSync(join(dir, 'encrypted.md'), `---\ntitle: Encrypted fixture\ndate: 2026-01-01\nlang: en-US\npinned: true\nsticky: 1000000\nencrypted: true\npassword: ${password}\ndescription: ${summary}\n---\n\n## ${body}\n\nAn inline formula $x=1$.\n`);
   writeFileSync(join(dir, 'hidden.md'), `---\ntitle: Hidden fixture\ndate: 2026-01-01\nslug: ${hidden}/nested\nabbrlink: 42\nhidden: true # comment\n---\n\nHidden fixture body\n`);
   writeFileSync(join(dir, 'draft.md'), `---\ntitle: Draft fixture\ndate: 2026-01-01\nslug: ${draft}\ndraft: true\n---\n\nDraft fixture body\n`);
+  for (const { name, options } of externalCases) {
+    writeFileSync(join(dir, `${name}.md`), `---\ntitle: ${id}-${name}\nslug: ${id}/${name}\ndate: 2026-01-01T12:00:00Z\nexternal: https://external.example.com/${id}/${name}/\ncategory: ${externalTaxonomy}\ntags: [${externalTaxonomy}]\nseries: ${externalTaxonomy}\n${options}\n---\nExternal fixture body.\n`);
+  }
   for (const extension of ['md', 'mdx']) {
-    writeFileSync(join(dir, `widgets.${extension}`), `---\ntitle: Widgets ${extension}\nslug: ${id}/widgets-${extension}\ndate: 2026-01-01\nhome: false\nsidebarPosts: ${extension === 'md' ? `["${id}/widgets-mdx", "${hidden}/nested", "${draft}", "missing-post", "${id}/widgets-md", "${id}/widgets-mdx"]` : '[]'}\n---\n${widgets}`);
+    writeFileSync(join(dir, `widgets.${extension}`), `---\ntitle: Widgets ${extension}\nslug: ${id}/widgets-${extension}\ndate: 2026-01-01\nhome: false\nsidebarPosts: ${extension === 'md' ? `["${id}/widgets-mdx", "${hidden}/nested", "${draft}", "${id}/external", "missing-post", "${id}/widgets-md", "${id}/widgets-mdx"]` : '[]'}\n---\n${widgets}`);
   }
   // Keep interactive content inside the encrypted payload through the normal article route.
   const encryptedFile = join(dir, 'encrypted.md');
@@ -128,6 +139,22 @@ try {
   assert.ok(!index.includes('KaTeX_'), 'home should omit formula CSS');
   assert.ok(index.includes(`${base}/posts/${id}/encrypted/`), 'encrypted card omitted from fixture homepage');
   assert.ok(!index.includes(hidden), 'hidden card leaked into homepage');
+  const externalHref = `https://external.example.com/${id}/external/`;
+  const externalAnchor = (index.match(/<a\b[^>]*>/g) ?? []).find((anchor) => anchor.includes(`href="${externalHref}"`));
+  assert.ok(externalAnchor, 'external pinned card missing');
+  assert.match(externalAnchor, /target="_blank"/);
+  assert.match(externalAnchor, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(externalAnchor, /data-astro-prefetch/);
+  assert.ok(index.indexOf(`>${id}-external</h2>`) < index.indexOf('>Encrypted fixture</h2>'), 'same-weight pinned cards must use the full publication date');
+  for (const { name } of externalCases.slice(1)) {
+    assert.ok(!index.includes(`${id}-${name}`), `${name} card leaked into homepage`);
+  }
+  for (const { name } of externalCases) {
+    assert.ok(!existsSync(join(dist, 'posts', id, name)), `${name} generated a local article`);
+  }
+  for (const section of ['categories', 'tags', 'series']) {
+    assert.ok(!existsSync(join(dist, section, externalTaxonomy)), `external card generated a ${section} page`);
+  }
   const search = read('search.json');
   const entry = JSON.parse(search).find(({ url }) => url === `${base}/posts/${id}/encrypted/`);
   assert.ok(entry);
@@ -138,6 +165,12 @@ try {
   assert.ok(sitemap.includes(`${base}/posts/${id}/encrypted/`));
   for (const surface of [article, index, read('posts/index.html'), search, rss]) {
     for (const secret of [password, summary, body]) assert.ok(!surface.includes(secret), `fixture secret ${secret} leaked`);
+  }
+  for (const surface of [article, read('posts/index.html'), read('archive/index.html'), read('categories/index.html'), read('tags/index.html'), read('series/index.html'), search, rss, sitemap]) {
+    for (const { name } of externalCases) {
+      assert.ok(!surface.includes(`${id}-${name}`), `${name} leaked into a public article surface`);
+      assert.ok(!surface.includes(`${id}/${name}/`), `${name} link leaked into a public article surface`);
+    }
   }
   for (const surface of [search, rss, sitemap]) {
     assert.ok(!surface.includes(hidden));
@@ -177,10 +210,10 @@ try {
   assert.ok(fragments.some((fragment) => fragment.includes(`${base}/posts/${id}/encrypted/`) && fragment.includes('Encrypted fixture')));
   assert.ok(fragments.some((fragment) => fragment.includes(`${base}/posts/${id}/widgets-md/`)));
   for (const fragment of fragments) {
-    for (const excluded of [password, summary, body, hidden, draft]) assert.ok(!fragment.includes(excluded), `Pagefind exposed ${excluded}`);
+    for (const excluded of [password, summary, body, hidden, draft, ...externalCases.map(({ name }) => `${id}/${name}/`)]) assert.ok(!fragment.includes(excluded), `Pagefind exposed ${excluded}`);
     assert.ok(!fragment.includes('Hidden fixture') && !fragment.includes('Draft fixture'));
   }
-  console.log('Encrypted, hidden, Pagefind and MD/MDX widget integration checks passed.');
+  console.log('Encrypted, hidden, external cards, Pagefind and MD/MDX widget integration checks passed.');
 } finally {
   rmSync(dir, { recursive: true });
   rmSync(dist, { recursive: true });
