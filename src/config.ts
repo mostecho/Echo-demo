@@ -127,7 +127,7 @@ export const authorConfig = {
    * 图标可选值见上面的 IconKey。
    */
   social: [
-    // { name: 'GitHub', href: 'https://github.com/your-name', icon: 'github', rail: true },
+    { name: 'GitHub', href: 'https://github.com/mostecho/Echo-demo', icon: 'github' },
     // { name: '邮件', href: 'mailto:hello@example.com', icon: 'mail', rail: true },
     { name: 'RSS', href: '/rss.xml', icon: 'rss', rail: true },
   ] as SocialLink[],

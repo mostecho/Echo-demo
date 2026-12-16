@@ -4,7 +4,7 @@ import { glob } from 'astro/loaders';
 import { postId } from '../scripts/content-ids.mjs';
 
 /**
- * 文章 Front Matter。字段命名兼容 Hexo / Solitude / Fuwari / Shirone：
+ * 文章 Front Matter 支持以下兼容字段：
  *   published = date，lastmod = updated，image = cover，categories = category，sticky = pinned，comments = comment。
  * 若写了 slug，文章地址就是 /posts/<slug>/。
  */
