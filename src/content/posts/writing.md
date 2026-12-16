@@ -9,7 +9,15 @@ series: 建站手记
 seriesOrder: 1
 ---
 
-打开 `src/content/posts/writing.md`，对照页面和源文件试一遍。用左侧导航里的搜索找回这篇文章，试试输入 **Markdown**。
+打开 `src/content/posts/writing.md`，对照页面和源文件试一遍。要在自己的站点新建文章，运行下面的命令，再打开生成的 `src/content/posts/hello.md`。
+
+```bash
+npm run new-post -- hello --title "你好，Echo" --category 随笔
+npm run dev
+# 在终端显示的地址后加 /posts/hello/
+```
+
+接下来的配置和示例清理见 [第一次建站](https://mostecho.github.io/Echo-docs/getting-started/first-blog/)。
 
 ## 文字与清单
 

@@ -29,6 +29,17 @@ npm run preview
 
 打开终端里的预览地址，依次检查一篇正文、一条说说与一个分类，再确认文章底部的分享链接里包含正确的子目录。
 
+## 从已有博客搬过来
+
+先挑一篇有图片和站内链接的文章试迁。整理成下面的结构，确认新页面和旧地址的跳转都可访问后再批量搬迁。
+
+```text
+src/content/posts/hello.md     → /posts/hello/
+public/images/hello/lake.jpg   → 正文使用 /images/hello/lake.jpg
+```
+
+完整的字段转换、图片和旧链接示例见 [迁移博客](https://mostecho.github.io/Echo-docs/getting-started/migrate/)。
+
 ## 保存一份源码
 
 把生成的 `dist/` 交给静态托管服务。另行备份写作目录、公开资源和主题配置，方便下一次更新。

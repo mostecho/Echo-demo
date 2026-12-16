@@ -1,0 +1,26 @@
+{
+  "name": "create-astro-echo",
+  "version": "0.1.0",
+  "description": "Create an Astro blog using the Echo theme",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Echo contributors",
+  "bin": {
+    "create-astro-echo": "cli.mjs"
+  },
+  "files": ["cli.mjs", "template/"],
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mostecho/Echo-demo.git",
+    "directory": "packages/create-astro-echo"
+  },
+  "homepage": "https://mostecho.github.io/Echo-docs/",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

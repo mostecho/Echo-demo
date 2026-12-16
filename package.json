@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev --port 4331",
     "release:theme": "node scripts/release-theme.mjs",
+    "pack:installer": "node scripts/pack-installer.mjs",
     "build": "node scripts/build.mjs",
     "build:preview": "node scripts/build.mjs --local",
     "preview": "astro preview",
