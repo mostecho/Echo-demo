@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fmtDate, fmtWords, postHref } from '../../lib/format';
 import { flushSync } from 'react-dom';
-import { LayoutGrid, List } from 'lucide-react';
+import { LayoutGrid, List } from '../../lib/lucide.mjs';
 import { reduced } from '../../lib/motion';
 import { useLanguage } from '../../lib/useLanguage';
 import { Cover } from './Cover';

@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ListFilter } from 'lucide-react';
+import { ListFilter } from '../../lib/lucide.mjs';
 import { reduced } from '../../lib/motion';
 import { postsPath } from '../../lib/paths';
 import { useLanguage } from '../../lib/useLanguage';

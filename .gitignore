@@ -28,3 +28,11 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# 本地同步副本和配置写入期间的临时文件
+/dist [0-9]*/
+*.ts.*.tmp
+*.ts.*.tmp.bak
+
+# 本地版本笔记
+/CHANGELOG.md

@@ -20,7 +20,12 @@ export function getPrefs(): Prefs {
     const prefs = JSON.parse(localStorage.getItem(KEY) || '{}') ?? {};
     if (prefs.motion === 'standard' || prefs.motion === 'full') prefs.motion = 'on';
     const { hue, aurora, motion, language } = prefs;
-    return { hue, aurora, motion, language };
+    return {
+      hue: Number.isFinite(hue) && hue >= 0 && hue <= 360 ? hue : undefined,
+      aurora: aurora === 'off' ? 'off' : undefined,
+      motion: motionLevels.find(level => level === motion),
+      language: parseLanguage(language),
+    };
   } catch {
     return {};
   }

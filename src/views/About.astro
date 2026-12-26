@@ -1,27 +1,26 @@
 ---
-import { unified } from '@astrojs/markdown-remark';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
-import remarkMathUsage from '../../scripts/remark-math-usage.mjs';
-import remarkSitePaths from '../../scripts/remark-site-paths.mjs';
+import { satteri } from '@astrojs/markdown-satteri';
+import math from '../../scripts/remark-math-usage.mjs';
+import sitePaths from '../../scripts/remark-site-paths.mjs';
 import Comments from '../components/Comments.astro';
 import Localized from '../components/Localized.astro';
 import MathStyles from '../components/MathStyles.astro';
 import { Icon } from '../components/react/Icon';
-import { authorConfig, siteConfig } from '../config';
-import { aboutConfig as cfg } from '../data/about';
+import { authorConfig, pagesConfig } from '../config';
+import { aboutIntro, aboutMotto } from '../lib/config-defaults';
 import { profileSocial } from '../lib/nav';
 import { skillIcons } from '../lib/skill-icons';
 import { sitePath } from '../lib/paths';
 import { resolvePersonality } from '../lib/personality';
 
-const renderer = cfg.story.trim() ? await unified({
-  remarkPlugins: [remarkMath, remarkMathUsage, [remarkSitePaths, { base: import.meta.env.BASE_URL }]],
-  rehypePlugins: [rehypeKatex],
+const cfg = pagesConfig.about;
+const renderer = cfg.story.trim() ? await satteri({
+  features: { math: true },
+  mdastPlugins: [sitePaths({ base: import.meta.env.BASE_URL })],
+  hastPlugins: [math()],
 }).createRenderer({ syntaxHighlight: false }) : null;
 const rendered = await renderer?.render(cfg.story);
 const socials = profileSocial();
-const motto = authorConfig.motto || siteConfig.subtitle;
 const personality = resolvePersonality(cfg.personality);
 const { experiences = [], cards = [], anime = [], games = [] } = cfg;
 const milestone = cfg.milestone;
@@ -44,10 +43,10 @@ const progress = Math.floor(elapsed * 10) / 10;
         </div>
         <div class="profile-heading">
           <h1 class="display-heading profile-name">{authorConfig.name}</h1>
-          {motto && <p class="profile-motto">{motto}</p>}
+          {aboutMotto && <p class="profile-motto">{aboutMotto}</p>}
         </div>
       </div>
-      {(cfg.intro || authorConfig.bio) && <p class="profile-intro">{cfg.intro || authorConfig.bio}</p>}
+      {aboutIntro && <p class="profile-intro">{aboutIntro}</p>}
       {cfg.tags.length > 0 && <ul class="profile-tags" aria-label="兴趣" data-i18n-label="兴趣">
         {cfg.tags.map((tag) => <li>{tag}</li>)}
       </ul>}
@@ -92,15 +91,25 @@ const progress = Math.floor(elapsed * 10) / 10;
       </a>}
     </section>}
     {experiences.length > 0 && <section class="experience" data-reveal>
-      <h2><Localized text="我的经历" /></h2>
+      <h2>{cfg.experienceTitle?.trim() || <Localized text="我的经历" />}</h2>
       <ol class="journey-track">
-        {experiences.map(item => <li>
-          <span class="journey-date">{item.period}</span>
-          <div class="journey-entry">
-            <h3>{item.title}</h3>
-            {item.detail && <p>{item.detail}</p>}
-          </div>
-        </li>)}
+        {experiences.map(item => {
+          const href = /^(?:\/(?!\/)|https?:\/\/)/i.test(item.href ?? '') ? sitePath(item.href) : undefined;
+          const Row = href ? 'a' : 'div';
+          return <li>
+            <Row class="journey-entry" href={href}>
+              <span class="journey-icon" aria-hidden="true"><Icon name={item.icon ?? 'flag'} size={19} /></span>
+              <div class="journey-body">
+                <div class="journey-heading">
+                  <h3>{item.title}</h3>
+                  <span class="journey-date">{item.period}</span>
+                </div>
+                {item.detail && <p>{item.detail}</p>}
+              </div>
+              {href && <span class="journey-arrow" aria-hidden="true"><Icon name="arrowRight" size={16} /></span>}
+            </Row>
+          </li>;
+        })}
       </ol>
     </section>}
   </div>}
@@ -134,7 +143,7 @@ const progress = Math.floor(elapsed * 10) / 10;
         </button>)}
       </div>
       <div class="showcase-panels">
-        {anime.map((item, i) => <div id={`anime-${i}`} role="tabpanel" aria-labelledby={`poster-${i}`} aria-hidden={i !== 0 ? 'true' : 'false'}>
+        {anime.map((item, i) => <div id={`anime-${i}`} role="tabpanel" inert={i !== 0} aria-labelledby={`poster-${i}`} aria-hidden={i !== 0 ? 'true' : 'false'}>
           <h3 class="display-heading">{item.name}</h3>
           {item.url && <a class="press" href={sitePath(item.url)} target="_blank" rel="noopener noreferrer">
             <Localized text="查看番剧" /><Icon name="arrowUpRight" size={17} />
@@ -172,47 +181,7 @@ const progress = Math.floor(elapsed * 10) / 10;
 </div>
 
 <script>
-  import { onPage } from '../lib/page';
-
-  onPage(() => {
-    const about = document.querySelector<HTMLElement>('.about-page:not([data-ready])');
-    if (!about) return;
-    about.dataset.ready = '';
-    for (const section of about.querySelectorAll<HTMLElement>('[data-showcase]')) {
-      const tabs = [...section.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-      const panels = section.querySelectorAll<HTMLElement>('[role="tabpanel"]');
-      const select = (index: number) => {
-        tabs.forEach((tab, i) => {
-          tab.tabIndex = i === index ? 0 : -1;
-          tab.setAttribute('aria-selected', String(i === index));
-          panels[i].setAttribute('aria-hidden', String(i !== index));
-        });
-      };
-      tabs.forEach((tab, index) => {
-        tab.addEventListener('click', () => select(index));
-        tab.addEventListener('pointerenter', event => {
-          if (event.pointerType === 'mouse') select(index);
-        });
-        tab.addEventListener('keydown', event => {
-          let next = index;
-          switch (event.key) {
-            case 'ArrowRight': next = (index + 1) % tabs.length; break;
-            case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
-            case 'Home': next = 0; break;
-            case 'End': next = tabs.length - 1; break;
-            default: return;
-          }
-          event.preventDefault();
-          select(next);
-          tabs[next].focus();
-        });
-      });
-    }
-    for (const image of about.querySelectorAll<HTMLImageElement>('img[loading="lazy"]')) {
-      if (image.complete && !image.naturalWidth) image.hidden = true;
-      image.addEventListener('error', () => { image.hidden = true; }, { once: true });
-    }
-  });
+  import '../scripts/about';
 </script>
 
 <style>
@@ -375,56 +344,39 @@ const progress = Math.floor(elapsed * 10) / 10;
   .personality-description { margin-top: 0.85rem; max-width: 20em; }
   .personality-link { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.83rem; color: var(--color-fg-2); }
   .personality-link:hover { text-decoration: underline; text-underline-offset: 0.25em; }
-  .experience { display: flex; flex-direction: column; min-width: 0; }
-  .journey-track {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: minmax(min(8.5rem, 33.333%), 1fr);
-    grid-template-rows: auto auto;
-    margin-block: auto;
-    padding-block: 2rem 0.75rem;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scrollbar-width: thin;
-  }
-  .journey-track li {
-    display: grid;
-    grid-row: span 2;
-    grid-template-rows: subgrid;
-    text-align: center;
-    scroll-snap-align: start;
-  }
-  .journey-date { align-self: end; font: 550 clamp(0.78rem, 1.25vw, 1rem) var(--font-mono); color: var(--color-fg-2); }
-  .journey-entry { position: relative; padding: 3.25rem 0.35rem 0; }
-  .journey-track li:not(:last-child) .journey-entry::before {
+  .experience { display: flex; flex-direction: column; min-width: 0; container-type: inline-size; }
+  .journey-track { margin-block: auto; padding-top: 0.65rem; }
+  .journey-track li { position: relative; }
+  .journey-track li:not(:last-child)::before {
     content: '';
     position: absolute;
-    top: calc(1.625rem - 1px);
-    left: 50%;
-    width: 100%;
-    height: 2px;
-    background: color-mix(in srgb, var(--accent) 32%, transparent);
+    left: 1.15rem;
+    top: 3.5rem;
+    height: calc(100% - 2.6rem);
+    border-left: 1px dashed var(--color-line);
   }
-  .journey-entry::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 1.625rem;
-    translate: -50% -50%;
-    width: 0.8rem;
-    height: 0.8rem;
-    border: 2px solid var(--accent);
-    border-radius: 50%;
-    background: var(--bg);
+  .journey-entry { display: flex; align-items: flex-start; gap: 0.95rem; padding-block: 0.95rem; }
+  .journey-track li:last-child .journey-entry { padding-bottom: 0; }
+  .journey-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.3rem;
+    aspect-ratio: 1;
+    border-radius: 0.8rem;
+    color: var(--accent);
+    background: var(--accent-soft);
   }
-  .journey-track li:last-child .journey-entry::after { background: var(--accent); box-shadow: 0 0 0 0.35rem var(--accent-soft); }
-  .journey-track li:last-child .journey-date { color: var(--accent); }
-  .journey-entry h3 { font-size: clamp(0.89rem, 1.35vw, 1.1rem); font-weight: 600; line-height: 1.5; text-wrap: balance; }
-  .journey-entry p { margin-top: 0.4rem; text-wrap: pretty; }
-  @media (max-width: 360px) {
-    .about-details .experience { padding-inline: 0.85rem; }
-    .journey-entry { padding-inline: 0.2rem; }
-    .journey-entry h3 { font-size: 0.8rem; }
+  .journey-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .journey-heading { display: flex; gap: 0.25rem 1rem; align-items: baseline; flex-wrap: wrap; }
+  .journey-date { color: var(--color-fg-2); font: 500 0.75rem/1.5 var(--font-mono); }
+  .journey-heading h3 { font-size: 1rem; font-weight: 650; line-height: 1.5; }
+  .journey-body p { margin-top: 0.18rem; }
+  .journey-arrow { align-self: center; color: var(--color-fg-2); }
+  a.journey-entry:is(:hover, :focus-visible) :is(h3, .journey-arrow) { color: var(--accent); }
+  @container (max-width: 22rem) {
+    .journey-heading { flex-direction: column-reverse; gap: 0.12rem; }
+    .journey-entry { gap: 0.65rem; }
   }
   .about-cards, .games { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1rem; }
   .about-card {

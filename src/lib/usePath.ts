@@ -1,3 +1,4 @@
+import { linkPath } from './link-visibility';
 import { logicalPath } from './paths';
 import { useEffect, useState } from 'react';
 
@@ -19,7 +20,7 @@ export function usePath(initial: string) {
 
 export const isActive = (path: string, href: string) => {
   const p = path.replace(/\/$/, '') || '/';
-  href = href.replace(/\/$/, '') || '/';
+  href = linkPath(href);
   if (href === '/') return p === '/' || /^\/page\/\d+$/.test(p);
   return p === href || p.startsWith(href + '/');
 };

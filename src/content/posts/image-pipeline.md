@@ -6,7 +6,7 @@ category: 工程
 tags: [前端, 性能, 图片, 博客, 教程]
 cover: /demo/signal.webp
 series: 建站手记
-seriesOrder: 2
+seriesOrder: 3
 ---
 
 有一次在火车上打开自己的游记，标题早已出现，封面却一直空着。回到家里看，页面一下子就加载完成了。我在开发者工具里降低网络速度，重新观察同一篇文章。这回终于看见了问题，屏幕下方的十几张照片和封面同时开始下载。
@@ -53,7 +53,7 @@ if (cover) {
 这套主题的图库可以直接使用现成的压缩脚本。原片放入 `assets/gallery-originals/`，在项目根目录运行下面的命令。
 
 ```bash
-npm run images
+node scripts/optimize-images.mjs
 ```
 
 脚本会写入 `public/photos/`，同时更新 `src/data/photos.json`。打开清单检查图片标题和相册名，保存后重新访问图库。在同一张图上分别观察缩略图和详情页的请求，你会发现两者对清晰度的要求相差很大。

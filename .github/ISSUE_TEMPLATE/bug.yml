@@ -1,0 +1,35 @@
+name: 报告问题
+description: 提交可复现的安装、配置、构建或界面问题
+title: "[问题] "
+body:
+  - type: markdown
+    attributes:
+      value: 请先移除密钥、个人信息和未公开内容。安全问题请按 SECURITY.md 私下反馈。
+  - type: input
+    id: version
+    attributes:
+      label: Echo 版本或提交号，以及安装方式
+      placeholder: 例如 main 的提交号、下载日期、ZIP 或安装器版本
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 系统、node -v、npm -v、浏览器、部署平台及是否使用子路径。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 如何重现
+      description: 从干净示例开始，列出步骤和最小的配置或 Markdown 片段。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期结果、实际结果和相关日志
+      description: 如果构建失败，请附上第一条错误和 npm run doctor 摘要。不要粘贴整个环境变量文件。
+    validations:
+      required: true

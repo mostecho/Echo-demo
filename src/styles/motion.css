@@ -1,0 +1,176 @@
+/* ---------- Spring utilities ---------- */
+.press {
+  transition: transform var(--dur) var(--spring), background var(--dur) var(--spring), color var(--dur) var(--spring), box-shadow var(--dur) var(--spring);
+}
+.press:hover {
+  transform: translateY(-2px);
+}
+.press:active {
+  transform: scale(0.96);
+  transition-duration: 120ms;
+}
+.lift {
+  transition: transform var(--dur) var(--spring), box-shadow var(--dur) var(--spring), background var(--dur) var(--spring);
+}
+.lift:hover {
+  transform: translateY(-4px);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow-lift);
+  background: var(--glass-hover);
+}
+.lift:active {
+  transform: scale(0.97);
+  transition-duration: 120ms;
+}
+
+/* 页面内容保持可见，短时入场与悬停各自使用独立的变换属性。 */
+.rail-selection { transition: transform 340ms var(--spring), opacity 150ms ease; }
+.rail-icon, .home-avatar, .portrait, .skill-icon, .link-card > span:first-child {
+  transition: scale 260ms var(--spring), rotate 300ms var(--spring);
+}
+.home-tile { transition: transform 230ms var(--spring), border-color 180ms ease; }
+@media (hover: hover) and (pointer: fine) {
+  .home-tile:hover { transform: translateY(-3px); }
+  :is(a, button):hover > .rail-icon, .home-avatar:hover, .link-card:hover > span:first-child { scale: 1.065; }
+  .portrait:hover { scale: 1.045; rotate: -3deg; }
+  .skill-list li:hover .skill-icon { scale: 1.12; rotate: -5deg; }
+}
+.home-tile.glass-flat:active, .link-card:active { transform: scale(0.98); transition-duration: 100ms; }
+[data-counting] { position: relative; color: transparent; }
+[data-counting]::after { content: attr(data-counting); position: absolute; inset: 0; color: var(--color-fg); }
+[data-revealed]:not(:where(.timeline-rail, .skill-list)) { animation: rise 330ms var(--spring-soft) backwards; }
+[data-revealed="first"] { animation-delay: min(170ms, calc(var(--i, 0) * 32ms)); }
+@keyframes rise {
+  from { opacity: 0.55; translate: 0 11px; }
+}
+@media (max-width: 767px) {
+  [data-revealed] { animation-duration: 245ms; animation-delay: 0ms; }
+}
+.skill-list[data-revealed] li:nth-child(-n+10) .skill-icon {
+  animation: skill-pop 360ms var(--spring) calc(var(--skill-index) * 26ms) backwards;
+}
+@keyframes skill-pop { from { opacity: 0; scale: 0.68; } }
+@keyframes extend { from { transform: scaleX(0); } }
+.about-milestone[data-revealed] .milestone-fill { animation: extend 800ms var(--spring-soft) backwards; transform-origin: left; }
+@keyframes light-node { from { scale: 0.25; opacity: 0; } }
+.timeline-event[data-revealed]::before { animation: light-node 380ms var(--spring) backwards; }
+.timeline-rail[data-revealed]::before { transform-origin: top; animation: draw-line 640ms ease-out; }
+@supports (animation-timeline: view()) {
+  .timeline-rail[data-revealed]::before {
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view(block);
+    animation-range: entry 0% entry 100%;
+  }
+}
+@keyframes draw-line { from { transform: scaleY(0); } }
+.stream-dialog[open], .prose-blog details[open] > :not(summary) {
+  animation: unfold 200ms ease-out;
+}
+@keyframes unfold { from { opacity: 0; translate: 0 -4px; } }
+.code-copy:focus svg { animation: light-node 210ms var(--spring); }
+
+/* ---------- Page transitions ---------- */
+/* 普通路由与本地翻页只捕获内容层。 */
+html[data-astro-transition], html:has([data-route]) { view-transition-name: none; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-route="out"] { view-transition-name: route-out; }
+  [data-route="in"] { view-transition-name: route-in; }
+  html:has([data-route])::view-transition {
+    pointer-events: none;
+    clip-path: inset(4rem 0 0);
+  }
+  @media (min-width: 64rem) {
+    html:has([data-route])::view-transition { clip-path: inset(0 0 0 4.5rem); }
+  }
+  ::view-transition-group(route-in), ::view-transition-group(route-out) { animation: none; }
+  ::view-transition-group(route-in) { z-index: 1; }
+  ::view-transition-old(route-out) {
+    animation: route-exit 300ms cubic-bezier(.32, 0, .6, 1) both;
+    mix-blend-mode: normal;
+  }
+  ::view-transition-new(route-in), main[data-route-enter] {
+    animation: route-enter 350ms cubic-bezier(.2, .72, .22, 1) both;
+    mix-blend-mode: normal;
+  }
+  html[data-astro-transition] [data-post-open] > [data-post-cover] { view-transition-name: post-cover; }
+  html[data-astro-transition] [data-post-open] :is(h1, h2) { view-transition-name: post-title; }
+  html[data-astro-transition] [data-post-open] [data-post-labels] { view-transition-name: post-labels; }
+  html[data-astro-transition] [data-post-open] [data-post-meta] { view-transition-name: post-meta; }
+  html[data-astro-transition]::view-transition { pointer-events: none; }
+  ::view-transition-group(post-cover), ::view-transition-group(post-title) {
+    animation-duration: 480ms;
+    animation-timing-function: var(--spring);
+  }
+  ::view-transition-group(post-cover) { border-radius: 1.5rem; overflow: clip; }
+  ::view-transition-group(post-title) { z-index: 1; }
+  ::view-transition-old(post-cover), ::view-transition-new(post-cover) {
+    height: 100%;
+    object-fit: cover;
+    animation-duration: 240ms;
+  }
+  ::view-transition-old(post-title), ::view-transition-new(post-title) { animation-duration: 200ms; }
+  ::view-transition-group(post-labels), ::view-transition-group(post-meta) { z-index: 1; }
+  ::view-transition-new(post-labels), ::view-transition-new(post-meta) {
+    animation: post-enter 200ms ease-out 165ms backwards;
+  }
+  /* 搜索、归档和不支持共享元素的浏览器也有独立的文章入场。 */
+  [data-post-enter], :is([data-post-enter], [data-post-open="to"]) + [data-post-content] {
+    animation: post-enter 360ms var(--spring-soft) backwards;
+  }
+  [data-post-enter] { animation-timing-function: var(--spring); }
+}
+@keyframes post-enter {
+  from { opacity: 0; transform: translateY(22px); }
+}
+@keyframes route-exit {
+  65% { opacity: 0; }
+  to { opacity: 0; transform: translateX(calc(-12vw - 1rem)); }
+}
+@keyframes route-enter {
+  from { opacity: 0; transform: translateX(calc(16vw + 1rem)); }
+  65% { opacity: 1; }
+}
+/* 主题切换只截取最终主题，避免捕捉各个组件颜色切换的中间态。 */
+html.theme-vt * {
+  view-transition-name: none !important;
+  transition: none !important;
+}
+html.theme-vt::view-transition-group(root) {
+  animation-duration: 200ms;
+}
+html.theme-vt::view-transition-old(root) {
+  animation: none;
+}
+html.theme-vt::view-transition-new(root) {
+  animation: theme-fade-in 200ms ease-out both;
+}
+@keyframes theme-fade-in { from { opacity: 0; } }
+
+html[data-motion="off"] *,
+html[data-motion="off"] *::before, html[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="off"] :is(.press, .lift, .home-tile, .post-result-card, .link-card, .chip, .wall-card, .wall-img):is(:hover, :active) {
+  transform: none;
+}
+html[data-motion="off"] :is(.portrait, .home-avatar, .rail-icon, .skill-icon, .link-card > span, [data-post-cover] > div) {
+  scale: none;
+  rotate: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+  .aurora i { animation: none; }
+  html::view-transition-group(*),
+  html::view-transition-old(*),
+  html::view-transition-new(*) {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+  }
+}

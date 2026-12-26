@@ -126,7 +126,7 @@ export default function PhotoWall({ photos, albums }: Props) {
     setActiveKey(null);
   };
 
-  const activeTile = () => wall.current?.querySelector<HTMLElement>('[data-active]') ?? null;
+  const activeTile = useCallback(() => wall.current?.querySelector<HTMLElement>('[data-active]') ?? null, [wall]);
   const close = () => {
     const panel = dialog.current;
     const content = panel?.firstElementChild;
@@ -165,7 +165,7 @@ export default function PhotoWall({ photos, albums }: Props) {
       release();
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, activeTile]);
 
   const photo = active !== null ? list[active] : null;
   const sizes = `${Math.round(100 / cols)}vw`;
@@ -235,7 +235,7 @@ export default function PhotoWall({ photos, albums }: Props) {
                             key={photo.id}
                             onError={e => retryPhoto(e.currentTarget, [photo.md, photo.sm])}
                             src={photo.md}
-                            srcSet={`${photo.md} 1280w, ${photo.lg} 2400w`}
+                            srcSet={photo.md === photo.lg ? undefined : `${photo.md} 1280w, ${photo.lg} ${Math.min(photo.w, 2400)}w`}
                             sizes="(min-width: 768px) calc(100vw - 18rem), 94vw"
                             alt={photo.title}
                             width={photo.w} height={photo.h}

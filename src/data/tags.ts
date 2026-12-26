@@ -8,6 +8,8 @@ export const tagsConfig = {
   icon: 'tag' as IconKey,
   /** 文章数少于这个值的标签不显示。例：2 */
   minCount: 1,
+  /** 热度排序下强调的标签数量，0 不强调。 */
+  featuredLimit: 8,
   /** 最多显示几个标签，0 为不限 */
   limit: 0,
 };

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { stringify } from 'yaml';
-import { postId, scanPosts } from './content-ids.mjs';
+import { postId, postRouteErrors, scanPosts } from './content-ids.mjs';
 
 const usage = '用法：npm run new-post -- <文件名> [--title 标题] [--category 分类] [--mdx] [--draft]';
 
@@ -32,9 +32,8 @@ try {
   const ext = values.mdx ? 'mdx' : 'md';
   const file = path.join('src', 'content', 'posts', `${slug}.${ext}`);
   const id = postId(`${slug}.${ext}`, {});
-  for (const post of scanPosts()) {
-    if (post.id === id) throw new Error(`文章地址 /posts/${id}/ 已被 ${post.entry} 使用，请换一个文件名`);
-  }
+  const conflicts = postRouteErrors([...scanPosts(), { entry: file, id }]);
+  if (conflicts.length) throw new Error(conflicts.join('\n'));
 
   const now = new Date();
   const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');

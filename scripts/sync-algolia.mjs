@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { algoliasearch } from 'algoliasearch';
+import { searchClient } from '@algolia/client-search';
 import { fitAlgoliaRecord } from './search-index.mjs';
 import { readBuildEnv } from './site-settings.mjs';
 
@@ -31,7 +31,7 @@ try {
     rmSync(directory, { recursive: true, force: true });
   }
 
-  const client = algoliasearch(appId, adminKey);
+  const client = searchClient(appId, adminKey);
   const index = { indexName };
   if (!await client.indexExists(index)) {
     const { taskID } = await client.setSettings({

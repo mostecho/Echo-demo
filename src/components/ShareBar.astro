@@ -1,5 +1,5 @@
 ---
-import { icons } from '@iconify-json/fa6-brands';
+import * as brands from '../lib/brand-icons.mjs';
 import Localized from './Localized.astro';
 import { articleConfig, authorConfig, pagesConfig } from '../config';
 import { sitePath } from '../lib/paths';
@@ -15,14 +15,14 @@ const { share, copyright: license } = articleConfig;
 const u = encodeURIComponent(url);
 const t = encodeURIComponent(title);
 const links = {
-  wechat: { name: '微信', icon: 'weixin', color: '#08ab5a', href: null },
-  qq: { name: 'QQ', icon: 'qq', color: '#149ae8', href: `https://connect.qq.com/widget/shareqq/index.html?url=${u}&title=${t}` },
-  weibo: { name: '微博', icon: 'weibo', color: '#ec4145', href: `https://service.weibo.com/share/share.php?url=${u}&title=${t}` },
-  x: { name: 'X', icon: 'x-twitter', color: 'var(--color-fg)', href: `https://twitter.com/intent/tweet?url=${u}&text=${t}` },
-  telegram: { name: 'Telegram', icon: 'telegram', color: '#189cdb', href: `https://t.me/share/url?url=${u}&text=${t}` },
-  whatsapp: { name: 'WhatsApp', icon: 'whatsapp', color: '#16aa61', href: `https://wa.me/?text=${t}%20${u}` },
-  facebook: { name: 'Facebook', icon: 'facebook-f', color: '#2374ea', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
-  linkedin: { name: 'LinkedIn', icon: 'linkedin-in', color: '#1472b8', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
+  wechat: { name: '微信', icon: brands.wechat, color: '#08ab5a', href: null },
+  qq: { name: 'QQ', icon: brands.qq, color: '#149ae8', href: `https://connect.qq.com/widget/shareqq/index.html?url=${u}&title=${t}` },
+  weibo: { name: '微博', icon: brands.weibo, color: '#ec4145', href: `https://service.weibo.com/share/share.php?url=${u}&title=${t}` },
+  x: { name: 'X', icon: brands.x, color: 'var(--color-fg)', href: `https://twitter.com/intent/tweet?url=${u}&text=${t}` },
+  telegram: { name: 'Telegram', icon: brands.telegram, color: '#189cdb', href: `https://t.me/share/url?url=${u}&text=${t}` },
+  whatsapp: { name: 'WhatsApp', icon: brands.whatsapp, color: '#16aa61', href: `https://wa.me/?text=${t}%20${u}` },
+  facebook: { name: 'Facebook', icon: brands.facebook, color: '#2374ea', href: `https://www.facebook.com/sharer/sharer.php?u=${u}` },
+  linkedin: { name: 'LinkedIn', icon: brands.linkedin, color: '#1472b8', href: `https://www.linkedin.com/sharing/share-offsite/?url=${u}` },
   email: { name: '邮件', icon: null, color: 'var(--accent)', href: `mailto:?subject=${t}&body=${u}` },
 };
 const platforms = [...new Set(share.platforms)].filter((p): p is keyof typeof links => Object.hasOwn(links, p));
@@ -48,16 +48,16 @@ const showAuthor = license.enable && copyright;
     {share.enable && <div class="share-actions focus-dim" role="group" aria-label="分享" data-i18n-label="分享">
       {platforms.map(platform => {
         const { name, icon, color, href } = links[platform];
-        const mark = icon && icons.icons[icon];
         const Action = href ? 'a' : 'button';
         const external = href?.startsWith('https:');
         return <Action class="share-action press" style={`--brand:${color}`} href={href ?? undefined}
           target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}
           type={href ? undefined : 'button'} popovertarget={href ? undefined : 'share-wechat'}
           aria-label={name} data-i18n-label={name}>
-          {mark ? (
-            <svg width="21" height="21" viewBox={`0 0 ${mark.width ?? icons.width} ${mark.height ?? icons.height}`}
-              aria-hidden="true" set:html={mark.body} />
+          {icon ? (
+            <svg width="21" height="21" viewBox={icon.viewBox} aria-hidden="true">
+              <path fill="currentColor" d={icon.path} />
+            </svg>
           ) : <Icon name="mail" size={20} />}
           <span class="hint" aria-hidden="true"><Localized text={name} /></span>
         </Action>;
@@ -74,7 +74,7 @@ const showAuthor = license.enable && copyright;
       <p>{title}</p>
     </div>}
     {showAuthor && <p class="license">
-      <a href={license.url} target="_blank" rel="noopener">{license.license}</a><Localized text="，转载请注明出处" />
+      <a href={sitePath(license.url)} target="_blank" rel="noopener">{license.license}</a><Localized text="，转载请注明出处" />
     </p>}
   </footer>
 )}

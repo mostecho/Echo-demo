@@ -1,24 +1,14 @@
 ---
-import { sitePath, taxonomySlug } from '../../lib/paths';
-import Localized from '../../components/Localized.astro';
-import Base from '../../layouts/Base.astro';
-import PageHeader from '../../components/PageHeader.astro';
-import PostGrid from '../../components/react/PostGrid';
+import { taxonomySlug } from '../../lib/paths';
 import { pagesConfig } from '../../config';
-import { getListedPosts, toLite } from '../../lib/posts';
+import { getListedPosts, groupTaxonomy, toLite } from '../../lib/posts';
+import Taxonomy from '../../views/Taxonomy.astro';
 
 export async function getStaticPaths() {
   if (!pagesConfig.categories.enable) return [];
-  const posts = (await getListedPosts()).map(toLite);
-  const names = [...new Set(posts.map((p) => p.category))];
-  return names.map((category) => ({ params: { category: taxonomySlug(category) }, props: { category, posts: posts.filter((p) => p.category === category) } }));
+  const groups = groupTaxonomy((await getListedPosts()).map(toLite), 'categories');
+  return groups.map(group => ({ params: { category: taxonomySlug(group.name) }, props: group }));
 }
-const { category, posts } = Astro.props;
 ---
 
-<Base title="分类：{name}" titleArgs={{ name: category! }}>
-  <PageHeader title={category!} desc="共 {count} 篇文章" descArgs={{ count: posts.length }}>
-    <a href={sitePath('/categories')} class="chip press mt-5"><Localized text="全部分类" /></a>
-  </PageHeader>
-  <PostGrid client:load posts={posts} />
-</Base>
+<Taxonomy type="categories" {...Astro.props} />

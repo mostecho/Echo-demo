@@ -32,9 +32,17 @@ const env = {
   PUBLIC_TWIKOO_ENV_ID: 'https://comments.example.com/',
 };
 const widgets = `
+## Widget examples
+
 :::note[Widget fixture]{type=tip}
 
 **Markdown inside a note.**
+
+[Link in note](/about/) and $a^2+b^2$.
+
+$$
+x^2+y^2=z^2
+$$
 
 :::
 
@@ -70,6 +78,18 @@ Nested second body.
 
 ::::::
 
+:::::fold[Copy this example]
+
+\`\`\`markdown
+:::note[Example]
+::video[Example]{src="/example.webm" poster="/example.webp"}
+:::
+\`\`\`
+
+:::::
+
+:radio[Selected]{checked}
+
 :::fold[Fixture details]
 
 Fold body.
@@ -78,16 +98,59 @@ Fold body.
 
 :spoiler[Hidden ending]
 
+按 :kbd[Enter] 确认。:checkbox[Checked]{checked} :label[Published]{type="tip"} :bubble[Info]{text="More"}
+
+:typeit[Typing sample]
+
+::button[Read more]{href="/about/"}
+
+## Sample gallery
+
+:::gallery[Gallery]
+
+::img[Sample image]{src="/favicon.svg" caption="Icon"}
+
+:::
+
+::::timeline[Events]
+
+:::timenode[First entry]
+
+Timeline body.
+
+:::
+
+::::
+
+::audio[Audio controls]{src="https://media.example.com/example.mp3"}
+
+::video[Video controls]{src="https://media.example.com/example.mp4"}
+
 ::github[Astro repository]{repo="withastro/astro"}
 
 ::link[About]{href="/about/"}
 
 ::youtube[Video fixture]{id="dQw4w9WgXcQ"}
 
+::bilibili[Bilibili fixture]{id="BV1GJ411x7h7"}
+
 \`\`\`mermaid Fixture diagram
 flowchart LR
  A[Write] --> B[Publish]
 \`\`\`
+
+:::fold[Advanced layout]
+
+\`\`\`mermaid Explicit ELK
+---
+config:
+  layout: elk
+---
+flowchart TD
+ A --> B
+\`\`\`
+
+:::
 
 \`\`\`chart Fixture chart
 {"type":"bar","data":{"labels":["A","B"],"datasets":[{"label":"Count","data":[1,2]}]}}
@@ -121,7 +184,8 @@ try {
     writeFileSync(join(dir, `${name}.md`), `---\ntitle: ${id}-${name}\nslug: ${id}/${name}\ndate: 2026-01-01T12:00:00Z\nexternal: https://external.example.com/${id}/${name}/\ncategory: ${externalTaxonomy}\ntags: [${externalTaxonomy}]\nseries: ${externalTaxonomy}\n${options}\n---\nExternal fixture body.\n`);
   }
   for (const extension of ['md', 'mdx']) {
-    writeFileSync(join(dir, `widgets.${extension}`), `---\ntitle: Widgets ${extension}\nslug: ${id}/widgets-${extension}\ndate: 2026-01-01\nhome: false\nsidebarPosts: ${extension === 'md' ? `["${id}/widgets-mdx", "${hidden}/nested", "${draft}", "${id}/external", "missing-post", "${id}/widgets-md", "${id}/widgets-mdx"]` : '[]'}\n---\n${widgets}`);
+    const sample = extension === 'md' ? widgets : widgets.replace('chart Fixture', 'chartjs Fixture').replace('abc Fixture', 'score Fixture');
+    writeFileSync(join(dir, `widgets.${extension}`), `---\ntitle: Widgets ${extension}\nslug: ${id}/widgets-${extension}\ndate: 2026-01-01\nhome: false\nsidebarPosts: ${extension === 'md' ? `["${id}/widgets-mdx", "${hidden}/nested", "${draft}", "${id}/external", "missing-post", "${id}/widgets-md", "${id}/widgets-mdx"]` : '[]'}\n---\n${sample}`);
   }
   // Keep interactive content inside the encrypted payload through the normal article route.
   const encryptedFile = join(dir, 'encrypted.md');
@@ -130,7 +194,16 @@ try {
   run('scripts/check-output.mjs');
   const read = (file) => readFileSync(join(dist, file), 'utf8');
   const article = read(`posts/${id}/encrypted/index.html`);
+  const schemas = [...article.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)]
+    .map((match) => JSON.parse(match[1]));
+  if (schemas.length) {
+    assert.deepEqual(schemas.map((entry) => entry['@type']), ['WebSite', 'BlogPosting']);
+    for (const entry of schemas) assert.equal(entry['@context'], 'https://schema.org');
+  }
   assert.match(article, /data-enc=/);
+  assert.match(article, /data-aw-styles/);
+  assert.doesNotMatch(article, /<figure[^>]*data-aw-render=|Fixture diagram/);
+  assert.doesNotMatch(read(`posts/${hidden}/nested/index.html`), /data-aw-styles|\.aw-generated/);
   assert.match(article, /<html lang="en-US"/);
   assert.match(article, /@font-face[^<]*KaTeX_/);
   assert.ok(!article.includes('x=1'), 'encrypted formula leaked to HTML');
@@ -179,7 +252,19 @@ try {
   for (const extension of ['md', 'mdx']) {
     const html = read(`posts/${id}/widgets-${extension}/index.html`);
     assert.match(html, /data-aw-tabs/);
-    assert.match(html, /data-aw-render="mermaid"/);
+    assert.ok(html.includes('href="/notebook/about/">Link in note</a>'), extension + ' nested links');
+    assert.ok(html.includes('class="katex"'), extension + ' inline math');
+    assert.ok(html.includes('class="katex-display"'), extension + ' block math');
+    assert.ok(html.includes('KaTeX_'), extension + ' math styles');
+    assert.match(html, /type="radio" checked(?:=""|="true")? disabled/);
+    assert.match(html, /<summary>Copy this example<\/summary>/);
+    assert.doesNotMatch(html, /<p>:{3,}<\/p>|<video[^>]+example\.webm/);
+    assert.match(html, /data-aw-styles/);
+    assert.match(html, /<figure[^>]*data-aw-render="chart"/);
+    assert.match(html, /<figure[^>]*data-aw-render="abc"/);
+    assert.match(html, /src="\/notebook\/favicon.svg"/);
+    assert.doesNotMatch(html, /<iframe/);
+    assert.match(html, /<figure[^>]*data-aw-render="mermaid"/);
     assert.match(html, /data-aw-source[^>]*><pre/);
     assert.match(html, /href="\/notebook\/about\/"/);
     assert.match(html, /<strong>Markdown inside a note\.<\/strong>/);

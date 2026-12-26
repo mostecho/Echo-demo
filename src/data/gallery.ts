@@ -47,7 +47,8 @@ export function getGallery() {
     id: p.id,
     sm: `${base}/photos/${p.id}-sm.webp`,
     md: `${base}/photos/${p.id}-md.webp`,
-    lg: `${base}/photos/${p.id}-lg.webp`,
+    // echo:reuse-md-for-small-images — tell the optimizer this resolver supports shared files.
+    lg: `${base}/photos/${p.id}-${p.w <= 1280 ? 'md' : 'lg'}.webp`,
     w: p.w,
     h: p.h,
     color: p.color,

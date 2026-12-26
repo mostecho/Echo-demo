@@ -13,7 +13,7 @@ interface Props {
 const { post, direction } = Astro.props;
 ---
 
-<a class:list={['post-link', direction ?? 'related']} href={postPath(post.slug)}>
+<a class:list={['post-link', direction ?? 'related']} href={postPath(post.slug)} data-astro-prefetch="hover">
   <span class="cover" aria-hidden="true">
     <StaticCover slug={post.slug} title={post.title} cover={post.cover} />
   </span>

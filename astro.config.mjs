@@ -1,30 +1,30 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
-import { unified } from '@astrojs/markdown-remark';
+import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
-import remarkMath from 'remark-math';
-import remarkDirective from 'remark-directive';
-import rehypeKatex from 'rehype-katex';
 import { readFileSync } from 'node:fs';
 import { readBuildEnv, resolveSite } from './scripts/site-settings.mjs';
-import { scanPosts } from './scripts/content-ids.mjs';
-import remarkSitePaths from './scripts/remark-site-paths.mjs';
-import remarkMathUsage from './scripts/remark-math-usage.mjs';
-import remarkArticleWidgets from './scripts/remark-article-widgets.mjs';
+import { sitemapEnabled } from './scripts/config-source.mjs';
+import { postRouteErrors, scanPosts } from './scripts/content-ids.mjs';
+import sitePaths from './scripts/remark-site-paths.mjs';
+import math from './scripts/remark-math-usage.mjs';
+import articleWidgets from './scripts/remark-article-widgets.mjs';
 import { buildSearchIndex } from './scripts/search-index.mjs';
 
 const cfgText = readFileSync(new URL('./src/config.ts', import.meta.url), 'utf8');
 const mode = process.env.BLOG_BUILD_MODE ?? process.env.NODE_ENV ?? 'development';
 const site = resolveSite(readBuildEnv(mode).SITE_URL);
-const hidden = new Set([...scanPosts()].filter(({ data }) => data?.hidden).map(({ id }) => `${site.base.replace(/\/$/, '')}/posts/${id}`));
+const posts = [...scanPosts()];
+const hidden = new Set(posts.filter(({ data }) => data?.hidden).map(({ id }) => `${site.base.replace(/\/$/, '')}/posts/${id}`));
 const publish = site.configured && process.env.BLOG_LOCAL_PREVIEW !== '1';
-const sitemapOn = publish && !/sitemap:\s*\{\s*enable:\s*false/.test(cfgText);
+const sitemapOn = publish && sitemapEnabled(cfgText);
 
 export default defineConfig({
   site: site.origin,
   base: site.base,
+  server: ({ command }) => (command === 'dev' ? { port: 4331 } : {}),
   integrations: [
     react(),
     mdx(),
@@ -33,6 +33,8 @@ export default defineConfig({
       name: 'monstecho-deploy-settings',
       hooks: {
         'astro:build:start': () => {
+          const problems = postRouteErrors(posts);
+          if (problems.length) throw new Error(problems.join('\n'));
           if (process.env.BLOG_LOCAL_PREVIEW !== '1') resolveSite(site.configured ? site.url : undefined, { required: true });
         },
         'astro:build:done': ({ dir }) => buildSearchIndex(dir),
@@ -41,15 +43,10 @@ export default defineConfig({
   ],
   vite: { plugins: [tailwindcss()], define: { __BLOG_PUBLISH__: JSON.stringify(publish) } },
   markdown: {
-    processor: unified({
-      remarkPlugins: [
-        remarkDirective,
-        remarkMath,
-        remarkMathUsage,
-        [remarkSitePaths, { base: site.base }],
-        [remarkArticleWidgets, { base: site.base }],
-      ],
-      rehypePlugins: [rehypeKatex],
+    processor: satteri({
+      features: { directive: true, math: true },
+      mdastPlugins: [sitePaths({ base: site.base }), articleWidgets({ base: site.base })],
+      hastPlugins: [math()],
     }),
     shikiConfig: {
       themes: { light: 'vitesse-light', dark: 'vitesse-dark' },

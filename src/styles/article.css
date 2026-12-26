@@ -1,0 +1,233 @@
+/* ---------- 文章排版 ---------- */
+.prose-blog {
+  font-size: var(--prose-size, 1.0625rem);
+  line-height: 1.95;
+  color: rgb(var(--fg-rgb) / 0.84);
+  overflow-wrap: anywhere;
+}
+.prose-blog > * + *,
+.prose-blog [data-enc] > * + * {
+  margin-top: 1.25em;
+}
+.prose-blog h2,
+.prose-blog h3,
+.prose-blog h4 {
+  position: relative;
+  color: var(--color-fg);
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
+  /* 窄屏使用 html 已预留的顶栏高度，避免跳转后重复留白。 */
+  @media (min-width: 64rem) { scroll-margin-top: 6rem; }
+}
+.prose-blog h2 {
+  margin-top: 2.6em;
+  font-size: 1.65rem;
+}
+.prose-blog h3 {
+  margin-top: 2em;
+  font-size: 1.3rem;
+}
+.prose-blog h4 {
+  margin-top: 1.8em;
+  font-size: 1.1rem;
+}
+.prose-blog a:not(.anchor) {
+  color: var(--color-fg);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--accent) 60%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--dur), color var(--dur);
+}
+.prose-blog a:not(.anchor):hover {
+  color: var(--accent);
+  text-decoration-color: var(--accent);
+}
+.prose-blog strong {
+  color: var(--color-fg);
+  font-weight: 650;
+}
+.prose-blog ul,
+.prose-blog ol {
+  padding-left: 1.4em;
+}
+.prose-blog ul {
+  list-style: none;
+}
+.prose-blog ul > li {
+  position: relative;
+}
+.prose-blog ul > li::before {
+  content: "";
+  position: absolute;
+  left: -1.1em;
+  top: 0.9em;
+  width: 0.38em;
+  height: 0.38em;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.8;
+}
+.prose-blog ol {
+  list-style: decimal;
+}
+.prose-blog ol > li::marker {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+.prose-blog li + li {
+  margin-top: 0.35em;
+}
+.prose-blog blockquote {
+  padding: 0.9em 1.2em;
+  border-radius: 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--color-fg);
+}
+.prose-blog blockquote > * + * {
+  margin-top: 0.6em;
+}
+.prose-blog hr {
+  border: 0;
+  height: 1px;
+  margin-block: 2.5em;
+  background: linear-gradient(90deg, transparent, rgb(var(--fg-rgb) / 0.2), transparent);
+}
+.prose-blog img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.prose-blog :not(pre) > code {
+  padding: 0.18em 0.45em;
+  border-radius: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: rgb(var(--fg-rgb) / 0.08);
+  color: var(--color-fg);
+}
+.prose-blog table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+.prose-blog th,
+.prose-blog td {
+  padding: 0.65em 1em;
+  text-align: left;
+  border-bottom: 1px solid rgb(var(--fg-rgb) / 0.1);
+}
+.prose-blog th {
+  color: var(--color-fg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.prose-blog .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: 0.4em;
+}
+.prose-blog .anchor {
+  position: absolute;
+  left: -1.1em;
+  top: 0;
+  color: var(--accent);
+  opacity: 0;
+  transition: opacity var(--dur);
+}
+.prose-blog :is(h2, h3, h4):hover .anchor {
+  opacity: 0.8;
+}
+.prose-blog sup a,
+.prose-blog [data-footnote-ref] {
+  text-decoration: none;
+}
+.prose-blog section.footnotes {
+  margin-top: 3em;
+  padding-top: 1em;
+  border-top: 1px solid rgb(var(--fg-rgb) / 0.1);
+  font-size: 0.9rem;
+}
+
+/* 代码块 */
+.code-block {
+  position: relative;
+  border-radius: 1.25rem;
+  background: var(--code-bg);
+  box-shadow: inset 0 0 0 1px rgb(var(--fg-rgb) / 0.08);
+  overflow: hidden;
+}
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.7rem 0.55rem 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--color-fg-3);
+  border-bottom: 1px solid rgb(var(--fg-rgb) / 0.06);
+}
+.code-copy {
+  display: inline-grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 0.6rem;
+  color: var(--color-fg-2);
+  transition: background var(--dur), transform var(--dur) var(--spring);
+}
+.code-copy:hover {
+  background: rgb(var(--fg-rgb) / 0.08);
+}
+.code-copy:active {
+  transform: scale(0.9);
+}
+.prose-blog pre.astro-code {
+  margin: 0;
+  padding: 1rem 1.2rem 1.15rem;
+  overflow: auto;
+  max-height: var(--code-max, none);
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.75;
+  tab-size: 2;
+}
+@supports (contain-intrinsic-block-size: auto 1lh) {
+  .prose-blog pre.astro-code.code-deferred {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto calc(var(--code-lines) * 1lh);
+  }
+}
+.prose-blog pre.astro-code code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+  color: inherit;
+}
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+}
+[data-theme="dark"] .astro-code,
+[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark);
+}
+.prose-blog > pre.astro-code,
+.prose-blog [data-enc] > pre.astro-code {
+  border-radius: 1.25rem;
+  background: var(--code-bg) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--fg-rgb) / 0.08);
+}
+
+/* 隐藏 KaTeX 的辅助 MathML 之外的杂项溢出 */
+.katex { font-size: 1.06em; }

@@ -1,0 +1,489 @@
+/* 评论区按实际容器宽度排列，文章栏与说说卡片共用布局。 */
+.comment-thread {
+  container-type: inline-size;
+}
+.comment-thread.glass {
+  background: color-mix(in srgb, var(--bg-2) 94%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.comment-thread .twikoo {
+  color: var(--color-fg);
+  overflow-wrap: anywhere;
+}
+.comment-thread .twikoo .tk-col {
+  min-width: 0;
+}
+.comment-thread .twikoo .tk-submit {
+  margin-block: 0;
+  border: 1px solid var(--color-line);
+  border-radius: 1.25rem;
+  padding: clamp(0.7rem, 3cqi, 1rem);
+  background: rgb(var(--fg-rgb) / 0.035);
+}
+.comment-thread .twikoo .tk-submit > .tk-row > .tk-avatar {
+  display: none;
+}
+.comment-thread .twikoo .tk-meta-input {
+  margin-bottom: 0.75rem;
+}
+.comment-thread .twikoo .el-input__inner,
+.comment-thread .twikoo .el-textarea__inner {
+  background: rgb(var(--fg-rgb) / 0.035);
+  border: 1px solid rgb(var(--fg-rgb) / 0.13);
+  border-radius: 0.85rem;
+  color: var(--color-fg);
+  font: inherit;
+}
+.comment-thread .twikoo .el-input__inner::placeholder,
+.comment-thread .twikoo .el-textarea__inner::placeholder {
+  color: var(--color-fg-2);
+}
+.comment-thread .twikoo .el-input__inner:focus,
+.comment-thread .twikoo .el-textarea__inner:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.comment-thread .twikoo .el-input-group__prepend {
+  background: rgb(var(--fg-rgb) / 0.08);
+  border-color: rgb(var(--fg-rgb) / 0.16);
+  border-radius: 0.75rem 0 0 0.75rem;
+  color: var(--color-fg-2);
+  padding-inline: 0.7rem;
+}
+.comment-thread .twikoo .el-input-group--prepend .el-input__inner {
+  border-radius: 0 0.75rem 0.75rem 0;
+}
+.comment-thread .twikoo .el-input-group--prepend .el-input__inner:invalid {
+  border-color: #dc6671;
+}
+.comment-thread .twikoo .el-textarea__inner {
+  min-height: 7rem !important;
+  line-height: 1.7;
+  padding: 0.75rem 0.85rem 1.35rem;
+}
+.comment-thread .twikoo .el-input__count {
+  background: transparent;
+  color: var(--color-fg-3);
+}
+.comment-thread .twikoo .tk-submit .el-button {
+  border-radius: 999px;
+  font-family: var(--font-sans);
+}
+.comment-thread .twikoo .tk-submit .el-button:not(.el-button--primary) {
+  border-color: var(--color-line);
+  background: rgb(var(--fg-rgb) / 0.045);
+  color: var(--color-fg);
+}
+.comment-thread .twikoo .tk-submit .el-button:not(.el-button--primary):hover,
+.comment-thread .twikoo .tk-submit .el-button:not(.el-button--primary):focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.comment-thread .twikoo .tk-submit .el-button--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.comment-thread .twikoo .tk-submit .el-button--primary.is-disabled {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--color-fg-2);
+}
+.comment-thread .twikoo .tk-row.actions {
+  position: relative;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  margin: 0.75rem 0 0;
+}
+.comment-thread .twikoo .tk-row-actions-start {
+  flex-wrap: wrap;
+  gap: 0.45rem 0.7rem;
+}
+.comment-thread .twikoo .tk-error-message:empty { display: none; }
+.comment-thread .twikoo .tk-submit-action-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: 0;
+  border-radius: 0.65rem;
+  color: var(--color-fg-2);
+}
+.comment-thread .twikoo .tk-submit-action-icon > svg,
+.comment-thread .twikoo .OwO-logo > svg { width: 1.125rem; height: 1.125rem; }
+.comment-thread .twikoo .tk-submit-action-icon:not(.OwO):is(:hover, :focus-visible),
+.comment-thread .twikoo .OwO-logo:is(:hover, :focus-visible),
+.comment-thread .twikoo .OwO-open .OwO-logo {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.comment-thread .twikoo .tk-preview-container {
+  margin: 0.75rem 0 0;
+  border-color: rgb(var(--fg-rgb) / 0.14);
+  border-radius: 0.85rem;
+  padding: 0.65rem 0.8rem;
+}
+.comment-thread .twikoo .tk-row.actions .el-button + .el-button {
+  margin-left: 0;
+}
+[data-moment]:has(.OwO-open) {
+  position: relative;
+  z-index: 2;
+}
+.comment-thread .twikoo .OwO:not(:has(.OwO-logo)) {
+  display: none !important;
+}
+.comment-thread .twikoo .OwO-logo {
+  display: grid;
+  position: static;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border-radius: 0.65rem;
+  color: var(--color-fg-2);
+}
+.comment-thread .twikoo .OwO-body {
+  top: calc(100% + 0.35rem);
+  inset-inline: 0 auto;
+  width: min(100%, 28rem);
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 1rem;
+  background: var(--pop);
+  color: var(--color-fg);
+  box-shadow: var(--shadow-lift);
+}
+.comment-thread .twikoo .OwO-items {
+  overscroll-behavior: contain;
+}
+.comment-thread .twikoo .OwO-body .OwO-items-image .OwO-item {
+  width: clamp(2.5rem, 16%, 4rem);
+  padding: 0.35rem;
+}
+.comment-thread .twikoo .OwO-item img {
+  width: 100%;
+  height: auto;
+}
+.comment-thread .twikoo .OwO-bar {
+  border-color: var(--glass-border);
+  background: rgb(var(--fg-rgb) / 0.05);
+}
+.comment-thread .twikoo .OwO-bar .OwO-packages {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.comment-thread .twikoo .OwO-bar .OwO-packages li {
+  flex: 0 0 auto;
+}
+.comment-thread .twikoo .OwO-bar .OwO-package-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.comment-thread .twikoo .tk-content img.tk-owo-emotion,
+.comment-thread .twikoo .tk-preview-container img.tk-owo-emotion {
+  display: inline-block;
+  width: 2.6em;
+  height: auto;
+  vertical-align: middle;
+}
+.comment-thread .twikoo .tk-sort-item {
+  padding: 0.4rem 0.6rem;
+  border-radius: 999px;
+  color: var(--color-fg-2);
+}
+.comment-thread .twikoo .tk-sort-item:hover,
+.comment-thread .twikoo .tk-sort-item.__active {
+  background: var(--accent-soft);
+}
+.comment-thread .twikoo .tk-content a,
+.comment-thread .twikoo .tk-nick-link,
+.comment-thread .twikoo .tk-icon.__comments,
+.comment-thread .twikoo .tk-sort-item.__active {
+  color: var(--accent);
+}
+.comment-thread .twikoo .tk-avatar,
+.comment-thread .twikoo .tk-avatar img {
+  border-radius: 50%;
+}
+.comment-thread .twikoo .tk-comments-container {
+  gap: 0.75rem;
+  min-height: 3rem;
+}
+.comment-thread .twikoo .tk-comments-title {
+  flex-wrap: wrap;
+  margin: 1.4rem 0 0.65rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.comment-thread .twikoo .tk-comments-sort {
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-inline-end: 0;
+}
+.comment-thread .twikoo .tk-comments-no,
+.comment-thread .twikoo .tk-footer {
+  color: var(--color-fg-3);
+}
+.comment-thread .twikoo .tk-comments-no {
+  border-radius: 0.85rem;
+  background: rgb(var(--fg-rgb) / 0.035);
+}
+.comment-thread .twikoo .tk-comment {
+  gap: clamp(0.5rem, 2cqi, 0.85rem);
+  word-break: normal;
+}
+.comment-thread .twikoo .tk-comments-container > .tk-comment {
+  margin: 0;
+  padding: clamp(0.7rem, 3cqi, 1rem);
+  border: 1px solid var(--color-line);
+  border-radius: 1.15rem;
+  background: rgb(var(--fg-rgb) / 0.025);
+}
+.comment-thread .twikoo .tk-comment > .tk-avatar {
+  margin: 0;
+}
+.comment-thread .twikoo .tk-avatar .tk-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.comment-thread .twikoo .tk-main > .tk-row {
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+}
+.comment-thread .twikoo .tk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  min-width: 0;
+  flex: 1 1 5rem;
+}
+.comment-thread .twikoo .tk-nick {
+  color: var(--color-fg);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.comment-thread .twikoo .tk-nick-link:hover {
+  color: var(--accent);
+}
+.comment-thread .twikoo .tk-time,
+.comment-thread .twikoo .tk-extras {
+  color: var(--color-fg-2);
+  font-size: 0.74rem;
+}
+.comment-thread .twikoo .tk-time {
+  flex-basis: 100%;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+.comment-thread .twikoo .tk-tag {
+  border-radius: 999px;
+}
+.comment-thread .twikoo .tk-tag-green {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.comment-thread .twikoo .tk-action {
+  flex-shrink: 0;
+  gap: 0.2rem;
+  margin-inline-start: auto;
+}
+.comment-thread .twikoo .tk-action-link {
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  margin: 0;
+  padding-inline: 0.3rem;
+  border-radius: 999px;
+  color: var(--color-fg-2);
+}
+.comment-thread .twikoo .tk-action-icon { color: inherit; }
+.comment-thread .twikoo .tk-action-link:is(:hover, :focus-visible, .tk-liked, .tk-disliked) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.comment-thread .twikoo :is(.tk-action-link, .tk-nick-link, .tk-ruser):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.comment-thread .twikoo .tk-content {
+  margin-top: 0.45rem;
+  color: var(--color-fg);
+  font-size: 0.95rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.comment-thread .twikoo .tk-content > span:has(> .tk-ruser) {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--color-fg-2);
+  font-size: 0.76rem;
+}
+.comment-thread .twikoo .tk-ruser {
+  padding: 0.15em 0.45em;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) :is(p, ul, ol, blockquote, pre) {
+  margin: 0;
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) :is(p, ul, ol, blockquote, pre, table) + :is(p, ul, ol, blockquote, pre, table) {
+  margin-block-start: 0.85em;
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) strong {
+  color: var(--color-fg);
+  font-weight: 650;
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) a:not(.tk-ruser) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 48%, transparent);
+  text-underline-offset: 0.2em;
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) a:hover { text-decoration-color: currentColor; }
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) :is(ul, ol) {
+  padding-inline-start: 1.3em;
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) ul { list-style: disc; }
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) ol { list-style: decimal; }
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) li::marker { color: var(--accent); }
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) blockquote {
+  padding: 0.45em 0.75em;
+  border-inline-start: 2px solid color-mix(in srgb, var(--accent) 48%, transparent);
+  border-radius: 0 0.65rem 0.65rem 0;
+  background: rgb(var(--fg-rgb) / 0.045);
+  color: var(--color-fg-2);
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) :not(pre) > code {
+  padding: 0.12em 0.35em;
+  border-radius: 0.3rem;
+  background: var(--code-bg);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) pre {
+  max-width: 100%;
+  overflow: auto;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.7rem;
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  line-height: 1.6;
+}
+.comment-thread .twikoo :is(.tk-content, .tk-preview-container) img:not(.tk-owo-emotion, .vemoji) {
+  max-width: 100%;
+  border-radius: 0.7rem;
+}
+.comment-thread .twikoo .tk-main > .tk-submit {
+  margin-block-start: 0.75rem;
+}
+.comment-thread .twikoo .tk-replies:has(> .tk-comment) {
+  margin-block-start: 0.9rem;
+  padding-inline: clamp(0.65rem, 2cqi, 1rem);
+  border-inline-start: 1px solid color-mix(in srgb, var(--accent) 35%, var(--color-line));
+  border-radius: 0.35rem 0.85rem 0.85rem 0.35rem;
+  background: rgb(var(--fg-rgb) / 0.035);
+}
+.comment-thread .twikoo .tk-replies > .tk-comment {
+  margin: 0;
+  padding-block: 0.85rem;
+  gap: 0.6rem;
+}
+.comment-thread .twikoo .tk-replies > .tk-comment + .tk-comment {
+  border-block-start: 1px solid var(--color-line);
+}
+.comment-thread .twikoo .tk-replies > .tk-comment > .tk-avatar {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+.comment-thread .twikoo .tk-replies .tk-content {
+  margin-block-start: 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+.comment-thread .twikoo .tk-replies .tk-nick { font-size: 0.85rem; }
+.comment-thread .twikoo .tk-replies .tk-master > .tk-main > .tk-row .tk-nick {
+  color: var(--accent);
+}
+.comment-thread .twikoo .tk-replies .tk-ruser {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-weight: 500;
+}
+.comment-thread .twikoo :is(.tk-expand-wrap, .tk-collapse-wrap) {
+  margin-block-start: 0.4rem;
+  border-radius: 0.65rem;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.comment-thread .twikoo .tk-expand {
+  padding-block: 0.6rem;
+  font-size: 0.78rem;
+}
+/* Short threads can show both replies in full, even when they wrap on mobile. */
+.comment-thread .twikoo .tk-replies:has(> .tk-comment):not(:has(> .tk-comment ~ .tk-comment ~ .tk-comment)) {
+  max-height: none;
+  overflow: visible;
+}
+.comment-thread .twikoo .tk-replies:has(> .tk-comment):not(:has(> .tk-comment ~ .tk-comment ~ .tk-comment)) + :is(.tk-expand-wrap, .tk-collapse-wrap) {
+  display: none;
+}
+
+/* 留言板弹窗只显示编辑器。 */
+.guestbook-thread .twikoo .tk-submit {
+  padding: clamp(0.85rem, 3cqi, 1.4rem);
+}
+.guestbook-thread .twikoo :is(.tk-comments-title, .tk-comments-container, .tk-footer) { display: none; }
+.guestbook-thread .twikoo .OwO-body {
+  inset-block: auto calc(100% + 0.35rem);
+}
+
+@container (max-width: 32rem) {
+  .comment-thread .twikoo .tk-meta-input {
+    gap: 0.4rem;
+    flex-direction: column;
+  }
+  .comment-thread .twikoo .tk-meta-input .el-input {
+    width: 100%;
+    margin: 0;
+  }
+}
+@container (max-width: 24rem) {
+  .comment-thread .twikoo :is(.el-input__inner, .el-textarea__inner) { font-size: 1rem; }
+  .comment-thread .twikoo .tk-comments-container > .tk-comment > .tk-avatar {
+    width: 1.9rem;
+    height: 1.9rem;
+  }
+  /* Give the conversation the full card width below the parent comment. */
+  .comment-thread .twikoo .tk-comments-container > .tk-comment > .tk-main > .tk-replies:has(> .tk-comment) {
+    margin-inline-start: calc(-1.9rem - clamp(0.5rem, 2cqi, 0.85rem));
+  }
+  .comment-thread .twikoo .tk-replies > .tk-comment {
+    gap: 0.5rem;
+  }
+  .comment-thread .twikoo .tk-replies > .tk-comment > .tk-avatar {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .comment-thread .twikoo .tk-action-link {
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+  }
+}
+@container (max-width: 17rem) {
+  .comment-thread .twikoo .tk-row-actions-start:has(.OwO-logo) {
+    flex-basis: 100%;
+  }
+}

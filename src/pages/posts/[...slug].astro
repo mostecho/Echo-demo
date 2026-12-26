@@ -1,5 +1,6 @@
 ---
-import '../../styles/article-widgets.css';
+import widgetStyles from '../../styles/article-widgets.css?inline';
+import { sidebar } from '../../lib/config-defaults';
 import Localized from '../../components/Localized.astro';
 import { postPath, taxonomyPath, sitePath } from '../../lib/paths';
 import { render } from 'astro:content';
@@ -19,14 +20,14 @@ import { getListedPosts, getPosts, groupSeries, relatedPosts, toLite } from '../
 
 export async function getStaticPaths() {
   const all = (await getPosts()).filter((post) => !post.data.external);
-  const listed = await getListedPosts();
+  const listed = await getListedPosts(all);
   const entries = listed.map(toLite);
+  const positions = new Map(entries.map((entry, index) => [entry.slug, index]));
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
-  const { sidebar } = articleConfig;
   const limit = Math.max(0, Math.floor(sidebar.recentLimit));
-  const latest = [...listed].sort((a, b) =>
+  const latest = limit ? [...listed].sort((a, b) =>
     (b.data.updated ?? b.data.date).valueOf() - (a.data.updated ?? a.data.date).valueOf()
-  );
+  ) : [];
   const seriesGroups = pagesConfig.series.enable ? groupSeries(entries) : [];
   return all.map((post) => {
     const picks = new Set(post.data.sidebarPosts ?? sidebar.featured);
@@ -37,7 +38,7 @@ export async function getStaticPaths() {
       .filter((entry) => entry.id !== post.id && !picks.has(entry.id))
       .slice(0, limit)
       .map((entry) => bySlug.get(entry.id)!);
-    const i = listed.findIndex((p) => p.id === post.id);
+    const i = positions.get(post.id) ?? -1;
     const prev = i >= 0 ? listed[i + 1] : undefined;
     const next = i >= 0 ? listed[i - 1] : undefined;
     // 上下篇已经有封面卡片，推荐位留给其他相关文章。
@@ -60,13 +61,12 @@ export async function getStaticPaths() {
 }
 
 const { post, prev, next, featured, recent, related, series } = Astro.props;
-const { sidebar } = articleConfig;
 const { Content, headings, remarkPluginFrontmatter } = await render(post);
 const meta = toLite(post);
 const lang = post.data.lang || siteConfig.lang;
 const encrypted = meta.encrypted;
 const showToc = articleConfig.toc && post.data.toc && !encrypted;
-const toc = showToc ? headings.filter((h) => h.depth === 2 || h.depth === 3) : [];
+const toc = showToc ? headings.filter((h) => h.depth === 2 || (sidebar.tocDepth === 3 && h.depth === 3)) : [];
 const showAside = post.data.aside && (sidebar.author || sidebar.info || featured.length > 0 || recent.length > 0 || !!series || toc.length > 0);
 const showComments = post.data.comment && commentReady();
 const busuanzi = __BLOG_PUBLISH__ && analyticsConfig.busuanzi.enable && analyticsConfig.busuanzi.pagePv;
@@ -95,17 +95,20 @@ const jsonLd = [
 ---
 
 <Base title={meta.title} description={meta.description} image={meta.cover} lang={lang} type="article" noindex={post.data.hidden} jsonLd={jsonLd}>
-  <Fragment slot="head">{remarkPluginFrontmatter.themeHasMath && <MathStyles />}</Fragment>
+  <Fragment slot="head">
+    {remarkPluginFrontmatter.themeHasWidgets && <style is:inline data-aw-styles set:html={widgetStyles}></style>}
+    {remarkPluginFrontmatter.themeHasMath && <MathStyles />}
+  </Fragment>
   <article>
     <div class="focus-dim mb-4">
       <a href={sitePath(pagesConfig.posts.enable ? '/posts/' : '/')} data-back class="glass press inline-flex h-10 items-center gap-2 px-4 text-sm text-fg-2 hover:text-fg" style="border-radius:999px"><Icon name="arrowLeft" size={16} /><Localized text="返回" /></a>
     </div>
-    <header data-post-hero class="focus-dim relative flex min-h-[22rem] items-end overflow-hidden text-white sm:min-h-[27rem]" style="border-radius:1.5rem;box-shadow:var(--shadow)">
+    <header data-post-hero class="focus-dim relative flex min-h-[clamp(15rem,42svh,22rem)] items-end overflow-hidden text-white sm:min-h-[clamp(19rem,56vh,27rem)]" style="border-radius:1.5rem;box-shadow:var(--shadow)">
       <div data-post-cover class="absolute inset-0 overflow-hidden rounded-[inherit]">
         <StaticCover slug={meta.slug} title={meta.title} cover={meta.cover} priority />
         <div class="absolute inset-0 bg-gradient-to-t from-[rgb(8_9_12/0.86)] via-[rgb(8_9_12/0.28)] to-transparent"></div>
       </div>
-      <div class="relative flex w-full flex-col gap-4 p-6 sm:p-10 lg:p-12">
+      <div data-post-heading class="relative flex w-full flex-col gap-4 p-6 sm:p-10 lg:p-12">
         <div data-post-labels class="flex flex-wrap items-center gap-2">
           {articleConfig.meta.category && <a href={pagesConfig.categories.enable ? taxonomyPath('categories', meta.category) : undefined} class="inline-flex h-7 items-center rounded-full bg-black/30 px-3 text-xs text-white/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] backdrop-blur-xl transition hover:bg-black/45">{meta.category}</a>}
           {meta.pinned && <span class="inline-flex h-7 items-center gap-1 rounded-full bg-black/30 px-3 text-xs text-white/90 backdrop-blur-xl"><Icon name="pin" size={12} /><Localized text="置顶" /></span>}
@@ -185,7 +188,20 @@ const jsonLd = [
       </div>
 
       {showAside && (
-        <aside class="flex min-w-0 flex-col gap-4" data-post-sidebar>
+        <aside class="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-4" data-post-sidebar data-lenis-prevent>
+          {toc.length > 0 && (
+            <details open class="glass focus-dim order-first min-w-0 px-4 py-1.5 lg:p-5" data-post-toc>
+              <summary class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold lg:min-h-0">
+                <Icon name="layers" size={16} className="text-accent" />
+                <Localized text="目录" />
+                <span class="ml-auto" aria-hidden="true"></span>
+              </summary>
+              <nav class="toc mt-1 mb-2 max-h-44 overflow-y-auto lg:mt-3 lg:mb-0 lg:max-h-[38vh]" data-lenis-prevent aria-label="文章目录" data-i18n-label="文章目录">
+                <span class="toc-bar"></span>
+                {toc.map((h) => <a href={`#${h.slug}`} data-astro-history="replace" data-id={h.slug} data-depth={h.depth}>{h.text}</a>)}
+              </nav>
+            </details>
+          )}
           {sidebar.author && <section class="glass focus-dim p-5" aria-label="关于作者" data-i18n-label="关于作者">
             <div class="flex items-center gap-3">
               {authorConfig.avatar ? (
@@ -219,7 +235,7 @@ const jsonLd = [
 
           {[
             { kind: 'featured', title: sidebar.featuredTitle, posts: featured },
-            { kind: 'recent', title: '最近更新', posts: recent },
+            { kind: 'recent', title: sidebar.recentTitle, posts: recent },
           ].map(({ kind, title, posts }) => posts.length > 0 && (
             <section class="glass focus-dim p-5" data-sidebar-section={kind}>
               <h2 class="mb-3 text-sm font-medium text-fg-2"><Localized text={title} /></h2>
@@ -235,18 +251,7 @@ const jsonLd = [
               </ul>
             </section>
           ))}
-          <div class="flex flex-col gap-4 lg:sticky lg:top-6">
-            {series && <SeriesCard name={series.name} posts={series.posts} current={meta.slug} aside />}
-            {toc.length > 0 && (
-              <section class="glass focus-dim p-5">
-                <h2 class="mb-3 text-sm font-medium text-fg-2"><Localized text="目录" /></h2>
-                <nav class="toc max-h-[38vh] overflow-y-auto" data-lenis-prevent aria-label="文章目录" data-i18n-label="文章目录">
-                  <span class="toc-bar"></span>
-                  {toc.map((h) => <a href={`#${h.slug}`} data-astro-history="replace" data-id={h.slug} data-depth={h.depth}>{h.text}</a>)}
-                </nav>
-              </section>
-            )}
-          </div>
+          {series && <SeriesCard name={series.name} posts={series.posts} current={meta.slug} aside />}
         </aside>
       )}
     </div>

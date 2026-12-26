@@ -7,8 +7,7 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
+  pages: read
 
 concurrency:
   group: pages
@@ -19,20 +18,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        if: hashFiles('pnpm-lock.yaml') != ''
+        with:
+          version: 11
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }}
       - run: npm ci
+        if: hashFiles('pnpm-lock.yaml') == ''
+      - run: pnpm install --frozen-lockfile
+        if: hashFiles('pnpm-lock.yaml') != ''
       - uses: actions/configure-pages@v5
         id: pages
       - name: Check and build blog
-        run: |
-          npm run doctor -- --production
-          npm run check
-          npm test
-          npm run build
-          node scripts/check-output.mjs
+        run: ${{ hashFiles('pnpm-lock.yaml') != '' && 'pnpm' || 'npm' }} run verify:production
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
           PUBLIC_BLOG_TITLE: ${{ vars.PUBLIC_BLOG_TITLE }}
@@ -44,14 +47,32 @@ jobs:
           PUBLIC_COMMENT_PROVIDER: ${{ vars.PUBLIC_COMMENT_PROVIDER }}
           PUBLIC_TWIKOO_ENV_ID: ${{ vars.PUBLIC_TWIKOO_ENV_ID }}
           PUBLIC_TWIKOO_REGION: ${{ vars.PUBLIC_TWIKOO_REGION }}
-          PUBLIC_GALLERY_ORIGINALS_BASE: ${{ vars.PUBLIC_GALLERY_ORIGINALS_BASE }}
+          PUBLIC_METING_API: ${{ vars.PUBLIC_METING_API }}
+          PUBLIC_PLAUSIBLE_DOMAIN: ${{ vars.PUBLIC_PLAUSIBLE_DOMAIN }}
+          PUBLIC_GA4_ID: ${{ vars.PUBLIC_GA4_ID }}
+          PUBLIC_BAIDU_ID: ${{ vars.PUBLIC_BAIDU_ID }}
+          PUBLIC_CLARITY_ID: ${{ vars.PUBLIC_CLARITY_ID }}
           PUBLIC_UMAMI_SRC: ${{ vars.PUBLIC_UMAMI_SRC }}
           PUBLIC_UMAMI_ID: ${{ vars.PUBLIC_UMAMI_ID }}
+      # demo-downloads
+      - name: Verify and bundle clean starter downloads
+        if: github.repository == 'mostecho/Echo-demo'
+        run: |
+          npm run test:release
+          mkdir -p dist/downloads
+          cp output/echo-theme.zip dist/downloads/
+          cp output/create-astro-echo-*.tgz dist/downloads/create-astro-echo.tgz
+          cd dist/downloads
+          sha256sum echo-theme.zip create-astro-echo.tgz > SHA256SUMS
+      # end-demo-downloads
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     needs: build
     runs-on: ubuntu-latest
     environment:

@@ -1,0 +1,324 @@
+@media (max-width: 1070px) {
+  .frame {
+    grid-template-columns: 175px minmax(0, 1fr);
+  }
+  .right {
+    grid-column: 2;
+    position: static;
+    max-height: none;
+  }
+  .profile,
+  .caption {
+    display: none;
+  }
+  .guide {
+    margin: 16px 0;
+  }
+}
+@media (max-width: 740px) {
+  .frame {
+    display: block;
+    padding-top: 14px;
+  }
+  .bar {
+    padding-block: 10px;
+    gap: 6px;
+    min-height: 65px;
+  }
+  .actions {
+    gap: 5px;
+  }
+  button {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  .brand span,
+  #count,
+  .local,
+  .find kbd {
+    display: none;
+  }
+  .brand {
+    font-size: 19px;
+    gap: 6px;
+  }
+  .brand svg {
+    width: 28px;
+    height: 28px;
+  }
+  #mode {
+    padding: 6px;
+  }
+  aside {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .find {
+    margin: 4px 0 10px;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    margin-bottom: 18px;
+    scrollbar-width: none;
+  }
+  nav button {
+    flex: none;
+    padding: 9px;
+    font-size: 14px;
+    gap: 6px;
+  }
+  h1 {
+    font-size: 22px;
+  }
+  .card {
+    padding: 0 16px;
+  }
+  .card h3 {
+    font-size: 15px;
+  }
+  .card h3 small {
+    font-size: 10px;
+  }
+  .row {
+    padding: 15px 0;
+    gap: 10px;
+  }
+  .row.wide {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .row.wide > input:not([type='checkbox']),
+  .row > select,
+  textarea,
+  .picker {
+    width: 100%;
+  }
+  .heading {
+    margin-bottom: 14px;
+  }
+  #subtitle-section {
+    font-size: 12px;
+  }
+  .palette {
+    grid-template-columns: 1fr 84px;
+    gap: 10px;
+  }
+  .swatches {
+    gap: 10px;
+  }
+  .hue button {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+  }
+  .link-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 10px;
+  }
+  .link-switch,
+  .remove {
+    grid-column: 1/-1;
+  }
+  .remove {
+    font-size: 12px;
+  }
+  summary {
+    gap: 4px;
+    padding: 9px 6px;
+  }
+  summary button {
+    padding: 3px 8px;
+  }
+  .handle {
+    font-size: 18px;
+  }
+  .link-form .link-form label {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 350px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  #total {
+    font-size: 11px;
+    padding: 3px 7px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  body,
+  .card,
+  .profile,
+  .swatch-report,
+  header,
+  input,
+  textarea,
+  select,
+  .find,
+  button,
+  .avatar,
+  #tags span,
+  .sky,
+  .chev,
+  .link-item {
+    transition:
+      background-color 0.28s var(--ease),
+      color 0.24s,
+      border-color 0.2s,
+      box-shadow 0.22s,
+      filter 0.25s,
+      transform 0.27s var(--ease);
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  button:hover:not(:disabled):not(nav button) {
+    transform: translateY(-1px);
+  }
+  .swatches button:hover:not(:disabled) {
+    transform: translateY(-3px) scale(1.12);
+  }
+  input[type='checkbox']:before {
+    transition: transform 0.31s var(--spring);
+  }
+  .brand path {
+    transform-origin: center;
+    animation: wave 0.75s var(--ease);
+  }
+  .brand:hover path {
+    animation: wave 0.7s var(--ease);
+  }
+  .profile,
+  dialog[open],
+  #notice:not(:empty),
+  #summary:not([hidden]),
+  .dirty .label:after,
+  nav .modified:after {
+    animation: enter 0.38s var(--ease);
+  }
+  dialog[open]::backdrop {
+    animation: veil 0.3s ease;
+  }
+  .orb {
+    animation: rise 0.95s var(--ease);
+  }
+  .birds {
+    animation: soar 8s ease-in-out infinite alternate;
+  }
+  .clouds {
+    animation: soar 18s ease-in-out infinite alternate-reverse;
+  }
+  .profile:hover .avatar {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+  @keyframes veil {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes wave {
+    0%,
+    45% {
+      transform: scaleY(0.4);
+    }
+    75% {
+      transform: scaleY(1.2);
+    }
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.97);
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(40px);
+      opacity: 0;
+    }
+  }
+  @keyframes soar {
+    from {
+      transform: translate(-8px, 2px);
+    }
+    to {
+      transform: translate(12px, -4px);
+    }
+  }
+}
+
+.symbol {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--ink);
+  flex: none;
+}
+.icon-field {
+  display: flex;
+  align-items: end;
+  gap: 5px;
+  min-width: 0;
+}
+.icon-field label {
+  flex: 1;
+}
+.icon-field button {
+  flex: none;
+  font-size: 12px;
+  padding: 11px 9px;
+}
+#icons {
+  width: min(650px, 94vw);
+}
+#glyphs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(82px, 1fr));
+  gap: 8px;
+  max-height: 53vh;
+  overflow: auto;
+  padding: 4px;
+  margin-bottom: 14px;
+}
+#glyphs button {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 13px 4px;
+}
+#glyphs span {
+  font:
+    11px/1.4 ui-monospace,
+    monospace;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#glyphs [aria-pressed='true'] {
+  background: var(--wash);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+@media (max-width: 740px) {
+  .link-form > .icon-field,
+  .link-form > .link-text {
+    grid-column: 1/-1;
+  }
+  .symbol {
+    width: 25px;
+    height: 25px;
+  }
+  .symbol svg {
+    width: 17px;
+    height: 17px;
+  }
+  .handle {
+    padding: 0 2px;
+  }
+}

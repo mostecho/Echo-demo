@@ -16,10 +16,10 @@ import Timeline from '../views/Timeline.astro';
 import Tools from '../views/Tools.astro';
 
 /** 页面注册表：键名就是页面地址。新增页面时在 src/config.ts 的 pagesConfig 加配置、在 views/ 加视图、再在这里登记 */
-const VIEWS: Record<PageKey, any> = {
+const VIEWS = {
   posts: Posts, archive: Archive, categories: Categories, tags: Tags, series: Series, moments: Moments, friends: Friends,
   about: About, guestbook: Guestbook, gallery: Gallery, tools: Tools, timeline: Timeline,
-};
+} satisfies Record<PageKey, typeof Posts>;
 
 /** 只为 enable: true 的页面生成路由 */
 export function getStaticPaths() {

@@ -1,0 +1,18 @@
+name: 功能建议
+description: 说明写作、阅读或维护中的困难
+title: "[建议] "
+body:
+  - type: textarea
+    id: use
+    attributes:
+      label: 目前在哪一步遇到困难
+      description: 请给出一次实际使用的例子。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 希望如何使用，怎样判断功能可用
+      description: 如果增加默认配置会影响已有博客，请说说你的期望。
+    validations:
+      required: true

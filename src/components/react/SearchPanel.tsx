@@ -125,9 +125,10 @@ async function queryAlgolia(query: string, limit: number, signal: AbortSignal, c
   return hits.filter(({ url }) => typeof url === 'string' && /^\/(?!\/)/.test(url) && !url.includes('\\'));
 }
 
-export default function SearchPanel({ open, onClose, limit = 8, provider, algolia }: {
-  open: boolean; onClose: () => void; limit?: number; provider: SearchProvider; algolia?: AlgoliaConfig;
+export default function SearchPanel({ open, onClose, limit = 8, initialLimit, timeoutSeconds, provider, algolia }: {
+  open: boolean; onClose: () => void; limit?: number; initialLimit: number; timeoutSeconds: number; provider: SearchProvider; algolia?: AlgoliaConfig;
 }) {
+  const timeoutMs = Number.isFinite(timeoutSeconds) ? Math.min(60, Math.max(1, timeoutSeconds)) * 1000 : 12000;
   const t = useLanguage();
   const disabled = useMotionOff();
   const [docs, setDocs] = useState<Indexed[] | null>(null);
@@ -164,18 +165,31 @@ export default function SearchPanel({ open, onClose, limit = 8, provider, algoli
     if (!open || docs || effectiveProvider !== 'local') return;
     const request = new AbortController();
     setLocalFailed(false);
+    const deadline = window.setTimeout(() => {
+      request.abort();
+      setLocalFailed(true);
+    }, timeoutMs);
     fetch(sitePath('/search.json'), { signal: request.signal })
       .then((r) => { if (!r.ok) throw new Error('Search index unavailable'); return r.json(); })
-      .then((all: Doc[]) => setDocs(all.map((d) => ({ ...d, _t: d.title.toLowerCase(), _d: d.description.toLowerCase(), _c: d.category.toLowerCase(), _g: d.tags.join(' ').toLowerCase(), _x: d.text.toLowerCase() }))))
-      .catch(() => { if (!request.signal.aborted) setLocalFailed(true); });
-    return () => request.abort();
-  }, [open, docs, effectiveProvider]);
+      .then((all: Doc[]) => {
+        if (request.signal.aborted) return;
+        setDocs(all.map((d) => ({ ...d, _t: d.title.toLowerCase(), _d: d.description.toLowerCase(), _c: d.category.toLowerCase(), _g: d.tags.join(' ').toLowerCase(), _x: d.text.toLowerCase() })));
+      })
+      .catch(() => { if (!request.signal.aborted) setLocalFailed(true); })
+      .finally(() => window.clearTimeout(deadline));
+    return () => { window.clearTimeout(deadline); request.abort(); };
+  }, [open, docs, effectiveProvider, timeoutMs]);
 
   useEffect(() => {
     setRemote(null);
     if (!open || effectiveProvider === 'local' || !query) return;
     const request = new AbortController();
+    let deadline: number | undefined;
     const timer = window.setTimeout(async () => {
+      deadline = window.setTimeout(() => {
+        request.abort();
+        setRemote({ query, hits: null });
+      }, timeoutMs);
       try {
         const hits = effectiveProvider === 'pagefind'
           ? await queryPagefind(query, limit)
@@ -183,10 +197,12 @@ export default function SearchPanel({ open, onClose, limit = 8, provider, algoli
         if (!request.signal.aborted) setRemote({ query, hits });
       } catch {
         if (!request.signal.aborted) setRemote({ query, hits: null });
+      } finally {
+        window.clearTimeout(deadline);
       }
     }, 180);
-    return () => { window.clearTimeout(timer); request.abort(); };
-  }, [open, query, limit, effectiveProvider, appId, searchKey, indexName]);
+    return () => { window.clearTimeout(timer); window.clearTimeout(deadline); request.abort(); };
+  }, [open, query, limit, effectiveProvider, appId, searchKey, indexName, timeoutMs]);
 
   const local = effectiveProvider === 'local';
   const remoteMatches = remote?.query === query ? remote : null;
@@ -196,14 +212,14 @@ export default function SearchPanel({ open, onClose, limit = 8, provider, algoli
   const results = useMemo(() => {
     if (!local) return remoteMatches?.hits ?? [];
     if (!docs) return [];
-    if (!terms.length) return docs.slice(0, Math.min(6, limit));
+    if (!terms.length) return docs.slice(0, Math.max(0, Math.min(initialLimit, limit)));
     return docs
       .map((d) => ({ d, s: score(d, terms) }))
       .filter((x) => x.s > 0)
       .sort((a, b) => b.s - a.s)
       .slice(0, limit)
       .map((x) => x.d);
-  }, [docs, terms, limit, local, remoteMatches]);
+  }, [docs, terms, limit, initialLimit, local, remoteMatches]);
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => {
@@ -258,8 +274,8 @@ export default function SearchPanel({ open, onClose, limit = 8, provider, algoli
                 <div className="h-px bg-[rgb(var(--fg-rgb)/0.08)]" />
                 <ul ref={list} data-lenis-prevent className="max-h-[50vh] overflow-y-auto p-2">
                   {(failed || loading) && <li role="status" className="px-4 py-8 text-center text-sm text-fg-3">{t(failed ? '搜索索引加载失败，关闭后可重试。' : '加载索引中…')}</li>}
-                  {!local && !query && <li className="px-4 py-8 text-center text-sm text-fg-3">{t('输入关键词开始搜索')}</li>}
-                  {!failed && !loading && (local ? !!docs : Boolean(query)) && results.length === 0 && <li className="px-4 py-10 text-center text-sm text-fg-3">{t('没有找到与「{query}」相关的内容', { query: q })}</li>}
+                  {!failed && !loading && !query && (!local || initialLimit <= 0) && <li className="px-4 py-8 text-center text-sm text-fg-3">{t('输入关键词开始搜索')}</li>}
+                  {!failed && !loading && (local ? !!docs && (initialLimit > 0 || Boolean(query)) : Boolean(query)) && results.length === 0 && <li className="px-4 py-10 text-center text-sm text-fg-3">{t('没有找到与「{query}」相关的内容', { query: q })}</li>}
                   {results.map((d, i) => (
                     <li key={d.id} onMouseMove={() => active !== i && setActive(i)}>
                       <a

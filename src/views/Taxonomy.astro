@@ -1,0 +1,29 @@
+---
+import { sitePath } from '../lib/paths';
+import { postCard, type PostLite } from '../lib/posts';
+import Localized from '../components/Localized.astro';
+import Base from '../layouts/Base.astro';
+import PageHeader from '../components/PageHeader.astro';
+import PostGrid from '../components/react/PostGrid';
+
+const labels = {
+  categories: ['分类：{name}', '全部分类'],
+  tags: ['标签：{name}', '全部标签'],
+  series: ['系列：{name}', '全部系列'],
+};
+interface Props {
+  type: keyof typeof labels;
+  name: string;
+  posts: PostLite[];
+}
+const { type, name, posts } = Astro.props;
+const [title, back] = labels[type];
+const desc = type === 'series' ? '共 {count} 篇，按阅读顺序排列' : '共 {count} 篇文章';
+---
+
+<Base title={title} titleArgs={{ name }}>
+  <PageHeader title={type === 'tags' ? `# ${name}` : name} desc={desc} descArgs={{ count: posts.length }}>
+    <a href={sitePath(`/${type}`)} class="chip press mt-5"><Localized text={back} /></a>
+  </PageHeader>
+  <PostGrid client:load posts={posts.map(post => postCard(post))} />
+</Base>

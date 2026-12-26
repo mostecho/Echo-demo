@@ -35,7 +35,7 @@ export function PostPoster({ post, variant = 'tall', prefetch = true, priority }
         <span className="post-arrow shrink-0"><Icon name="arrowUpRight" size={18} /></span>
       </div>
 
-      <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col ${big ? 'gap-3 p-6 sm:p-7' : 'gap-2 p-5'}`}>
+      <div className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col ${big ? 'gap-3 p-6 sm:p-7 @max-md/stack:bottom-10' : 'gap-2 p-5'}`}>
         <h2
           className={
             big
@@ -72,8 +72,8 @@ export function PostPoster({ post, variant = 'tall', prefetch = true, priority }
                 <span>{t('{count} 字', { count: fmtWords(post.words) })}</span>
               </div>
               {post.tags.length > 0 && (
-                <div className="flex flex-wrap gap-x-2 text-xs text-white/70">
-                  {post.tags.slice(0, big ? 4 : 2).map((tag) => <span key={tag}>#{tag}</span>)}
+                <div className="flex flex-wrap gap-x-2 text-xs text-white/70 @md/stack:pr-36">
+                  {post.tags.slice(0, big ? 4 : 2).map((tag) => <span key={tag} className="min-w-0 truncate">#{tag}</span>)}
                 </div>
               )}
             </>
@@ -85,7 +85,7 @@ export function PostPoster({ post, variant = 'tall', prefetch = true, priority }
         href={href}
         target={external ? '_blank' : undefined}
         rel={external ? 'noopener noreferrer' : undefined}
-        data-astro-prefetch={!external && prefetch ? 'hover' : undefined}
+        data-astro-prefetch={!external && prefetch ? (priority ? 'viewport' : 'hover') : undefined}
         aria-label={post.title}
         className="absolute inset-0 z-10 rounded-[inherit]"
       />

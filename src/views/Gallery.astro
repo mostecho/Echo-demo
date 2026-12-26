@@ -11,6 +11,9 @@ const { photos: PHOTOS, albums: ALBUMS } = getGallery();
 {!PHOTOS.length ? (
   <p class="glass mx-auto mt-16 max-w-xl p-10 text-center text-fg-2"><Localized text="还没有照片" /></p>
 ) : cfg.layout === 'wall' ? (
+  <noscript>
+    <ul>{PHOTOS.map(p => <li><a href={p.lg}><img src={p.sm} width={p.w} height={p.h} alt={p.title} loading="lazy" /></a></li>)}</ul>
+  </noscript>
   <PhotoWall client:only="react" photos={PHOTOS} albums={ALBUMS.map((a) => ({ name: a.name, desc: a.desc }))} />
 ) : (
   <div class="space-y-16">

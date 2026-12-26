@@ -37,7 +37,11 @@ const CJK = /[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/g;
 /** 去掉代码块和常见 Markdown/MDX 语法，得到可用于统计与搜索的纯文本 */
 export function toPlainText(md: string): string {
   return md
-    .replace(/```[\s\S]*?```/g, ' ')
+    // Match the opening fence so a fenced example can itself contain code.
+    .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*\r?$/gm, ' ')
+    .replace(/^ {0,3}:{3,}[ \t]*\r?$/gm, ' ')
+    .replace(/:+[\w-]+\[([^\]\n]*)\](?:\{[^}\n]*\})?/g, '$1')
+    .replace(/^ {0,3}:{2,}[\w-]+(?:\{[^}\n]*\})?[ \t]*\r?$/gm, ' ')
     .replace(/^import .*$/gm, ' ')
     .replace(/\$\$[\s\S]*?\$\$/g, ' ')
     .replace(/<[^>]+>/g, ' ')
@@ -65,14 +69,21 @@ export function ymd(d: Date | string): string {
   return x.toISOString().slice(0, 10);
 }
 
+// Skip repeated queries for empty collections during a static build. Development
+// always asks Astro again so the first new file appears without a restart.
+let emptyPosts = false;
+let emptyMoments = false;
+
 export async function getPosts(): Promise<PostEntry[]> {
+  if (emptyPosts) return [];
   const all = await getCollection('posts', ({ data }) => import.meta.env.DEV || !data.draft);
+  emptyPosts = import.meta.env.PROD && !all.length;
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
 /** 公开列表使用：不含隐藏文章和外链文章。隐藏文章页面照常生成；外链文章只在首页置顶展示 */
-export async function getListedPosts(): Promise<PostEntry[]> {
-  return (await getPosts()).filter((p) => !p.data.hidden && !p.data.external);
+export async function getListedPosts(posts?: PostEntry[]): Promise<PostEntry[]> {
+  return (posts ?? await getPosts()).filter((p) => !p.data.hidden && !p.data.external);
 }
 
 /** 未加密且没写 description 时，从正文开头截一段作为摘要 */
@@ -81,8 +92,17 @@ function excerpt(md: string, max = 110) {
   return text.length > max ? text.slice(0, max).trimEnd() + '…' : text;
 }
 
+// Reuse expensive body scans only for this static build. Dev edits bypass the cache.
+const stats = new Map<string, { body: string; words: number; minutes: number }>();
+
 export function toLite(p: PostEntry): PostLite {
-  const { words, minutes } = readingStats(p.body ?? '');
+  const body = p.body ?? '';
+  let summary = stats.get(p.id);
+  if (!summary || summary.body !== body) {
+    summary = { body, ...readingStats(body) };
+    if (import.meta.env.PROD) stats.set(p.id, summary);
+  }
+  const { words, minutes } = summary;
   return {
     slug: p.id,
     title: p.data.title,
@@ -106,6 +126,37 @@ export function toLite(p: PostEntry): PostLite {
   };
 }
 
+// Keep build-only fields and undisplayed tags out of hydrated islands.
+export function postCard(post: PostLite, tagLimit = 2) {
+  const { slug, title, description, date, category, cover, pinned, minutes, words, external } = post;
+  return {
+    slug,
+    title,
+    description,
+    date,
+    category,
+    cover,
+    pinned,
+    minutes,
+    words,
+    tags: post.tags.slice(0, tagLimit),
+    ...(external ? { external } : {}),
+  };
+}
+
+export function groupTaxonomy(posts: PostLite[], type: 'tags' | 'categories') {
+  const groups = new Map<string, PostLite[]>();
+  for (const post of posts) {
+    const names = type === 'tags' ? new Set(post.tags) : [post.category];
+    for (const name of names) {
+      const group = groups.get(name);
+      if (group) group.push(post);
+      else groups.set(name, [post]);
+    }
+  }
+  return Array.from(groups, ([name, posts]) => ({ name, posts }));
+}
+
 export function countBy(list: string[]): { name: string; count: number }[] {
   const map = new Map<string, number>();
   for (const k of list) map.set(k, (map.get(k) ?? 0) + 1);
@@ -113,7 +164,9 @@ export function countBy(list: string[]): { name: string; count: number }[] {
 }
 
 export async function getMoments() {
+  if (emptyMoments) return [];
   const all = await getCollection('moments');
+  emptyMoments = import.meta.env.PROD && !all.length;
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 

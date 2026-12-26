@@ -74,6 +74,7 @@ const messages = {
   '还没有系列文章': ['還沒有系列文章', 'No series yet'],
   '还没有照片': ['還沒有照片', 'No photos yet'],
   '还没有说说': ['還沒有說說', 'No moments yet'],
+  '在项目目录另开终端，新建第一篇文章': ['在專案目錄另開終端機，建立第一篇文章', 'Open another terminal in the project folder to create your first post'],
   '还没有文章': ['還沒有文章', 'No posts yet'],
   '查看系列': ['查看系列', 'View series'],
   '最近发布': ['最近發佈', 'Recent posts'],

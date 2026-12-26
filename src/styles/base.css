@@ -1,0 +1,235 @@
+/* ---------- Base ---------- */
+html {
+  background: linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%) fixed;
+  background-color: var(--bg);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 6rem;
+}
+body {
+  min-height: 100dvh;
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection {
+  background: var(--accent-soft);
+  color: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 0.5rem;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--fg-rgb) / 0.18) transparent;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.display-heading {
+  font-family: var(--font-heading, var(--font-sans));
+  letter-spacing: -0.015em;
+}
+
+.visit-metric[hidden], [data-static-cover][hidden], [data-video-poster][hidden] { display: none; }
+.image-unavailable {
+  display: grid;
+  place-items: center;
+  min-height: 6rem;
+  padding: .6rem;
+  border-radius: .8rem;
+  color: var(--color-fg-2);
+  background: var(--accent-soft);
+  font-size: .85rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rail-flyout, .rail-panel { animation: rail-flyout 140ms ease-out both; }
+  .rail-menu-position { transition: transform 200ms cubic-bezier(.2,.75,.25,1); }
+  .rail-panel { transition: width 200ms ease-out, height 200ms ease-out; }
+  .rail-links { animation: rail-links 180ms ease-out; }
+  .rail-shade { animation: rail-shade 160ms ease-out both; }
+  .rail-sheet { animation: rail-sheet 200ms ease-out both; }
+}
+@keyframes rail-links { from { translate: -3px 0; opacity: 0.65; } }
+@keyframes rail-flyout { from { opacity: 0; transform: translateX(-5px); } }
+@keyframes rail-shade { from { opacity: 0; } }
+@keyframes rail-sheet { from { opacity: 0; transform: translateY(-12px); } }
+
+/* ---------- Aurora ---------- */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--aurora-k, 1);
+  transition: opacity 300ms ease;
+}
+.aurora i {
+  position: absolute;
+  width: 78vmax;
+  height: 78vmax;
+  border-radius: 50%;
+}
+.aurora .a1 {
+  top: -34vmax;
+  left: -16vmax;
+  background: radial-gradient(closest-side, var(--aurora-1), transparent);
+  animation: drift-a 46s ease-in-out infinite alternate;
+}
+.aurora .a2 {
+  right: -26vmax;
+  top: 8vmax;
+  background: radial-gradient(closest-side, var(--aurora-2), transparent);
+  animation: drift-b 58s ease-in-out infinite alternate;
+}
+.aurora .a3 {
+  bottom: -44vmax;
+  left: 22vw;
+  background: radial-gradient(closest-side, var(--aurora-3), transparent);
+}
+.aurora .a4 {
+  bottom: -14vmax;
+  left: -20vmax;
+  width: 58vmax;
+  height: 58vmax;
+  background: radial-gradient(closest-side, var(--aurora-4), transparent);
+}
+.aurora .a5 {
+  bottom: -30vmax;
+  right: -16vmax;
+  width: 62vmax;
+  height: 62vmax;
+  background: radial-gradient(closest-side, var(--aurora-5), transparent);
+}
+@keyframes drift-a {
+  to { transform: translate3d(18vw, 14vh, 0) scale(1.12); }
+}
+@keyframes drift-b {
+  to { transform: translate3d(-20vw, 22vh, 0) scale(0.92); }
+}
+@media (max-width: 40rem) {
+  .aurora i { animation: none; }
+}
+/* ---------- Glass ---------- */
+.glass {
+  position: relative;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bri));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat)) brightness(var(--glass-bri));
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow);
+  border-radius: 1.5rem;
+}
+html {
+  --glass-blur: 28px;
+  --glass-sat: 1.45;
+  --glass-bri: 1.08;
+}
+[data-theme="dark"] {
+  --glass: rgb(255 255 255 / 0.1);
+  --glass-hover: rgb(255 255 255 / 0.14);
+  --glass-border: rgb(255 255 255 / 0.1);
+}
+[data-theme="light"] {
+  --glass: rgb(255 255 255 / 0.62);
+  --glass-hover: rgb(255 255 255 / 0.78);
+}
+
+/* 封面铺满的卡片：背后的内容被图片完全盖住，不需要实时模糊。省掉整块 backdrop-filter 能明显减轻列表页的绘制负担 */
+.glass-flat {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: transparent;
+}
+/* 阅读面：比普通玻璃更不透明，保证长文可读 */
+.surface {
+  background: var(--surface);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow);
+  border-radius: 2rem;
+}
+/* 固定边缘高光，不在指针移动时反复测量卡片。 */
+.glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 42%, transparent);
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+.glow:is(:hover, :focus-within)::after { opacity: 1; }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 1.75rem;
+  padding-inline: 0.7rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--color-fg-2);
+  background: rgb(var(--fg-rgb) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--fg-rgb) / 0.06);
+  transition: background var(--dur) var(--spring), color var(--dur) var(--spring), transform var(--dur) var(--spring);
+}
+a.chip:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 0.4rem;
+  background: rgb(var(--fg-rgb) / 0.08);
+  box-shadow: inset 0 -1px 0 rgb(var(--fg-rgb) / 0.12);
+  color: var(--color-fg-2);
+}
+
+/* 首页、关于页与移动菜单共用同一组社交入口。 */
+.profile-social {
+  --social-color: var(--accent);
+  display: grid;
+  place-items: center;
+  border-radius: 32%;
+  color: var(--social-color);
+  background: color-mix(in srgb, currentColor 9%, var(--glass));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 11%, transparent);
+}
+.profile-social:is([data-icon="github"], [data-icon="x"]) { --social-color: var(--color-fg); }
+.profile-social[data-icon="mail"] { --social-color: light-dark(#2363aa, #8bc2ff); }
+.profile-social[data-icon="rss"] { --social-color: light-dark(#b34b08, #ffb572); }
+.profile-social:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 18%, var(--glass-hover));
+}

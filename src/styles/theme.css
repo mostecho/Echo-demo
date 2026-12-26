@@ -1,0 +1,86 @@
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-fg: rgb(var(--fg-rgb) / 0.88);
+  --color-fg-2: rgb(var(--fg-rgb) / var(--fg-a2));
+  --color-fg-3: rgb(var(--fg-rgb) / var(--fg-a3));
+  --color-line: rgb(var(--fg-rgb) / 0.1);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans CJK SC", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, "Noto Sans Mono CJK SC", monospace;
+  --radius-4xl: 2rem;
+}
+
+/* ---------- Tokens ---------- */
+:root {
+  --accent-h: 32;
+  /* 弹簧曲线：由弹簧方程采样得到。soft k170/c26，base k400/c30，bouncy k300/c16 */
+  --spring-soft: linear(0, 0.0233, 0.0803, 0.1559, 0.2399, 0.3256, 0.4086, 0.4864, 0.5575, 0.6213, 0.6778, 0.7272, 0.77, 0.8069, 0.8384, 0.8652, 0.8879, 0.907, 0.923, 0.9364, 0.9476, 0.9569, 0.9646, 0.9709, 0.9762, 0.9805, 0.9841, 0.987, 0.9894, 0.9914, 0.993, 0.9943, 0.9954, 0.9963, 0.997, 0.9975, 1);
+  --spring: linear(0, 0.0207, 0.0743, 0.1495, 0.2375, 0.3312, 0.4255, 0.5163, 0.6012, 0.6783, 0.7469, 0.8065, 0.8573, 0.8997, 0.9344, 0.9621, 0.9836, 0.9999, 1.0117, 1.0197, 1.0248, 1.0275, 1.0284, 1.0279, 1.0264, 1.0243, 1.0219, 1.0192, 1.0165, 1.014, 1.0115, 1.0093, 1.0073, 1.0056, 1.0042, 1.0029, 1);
+  --spring-bouncy: linear(0, 0.0524, 0.185, 0.3629, 0.5559, 0.7408, 0.9014, 1.0282, 1.1179, 1.1714, 1.1934, 1.1901, 1.1688, 1.1365, 1.0993, 1.0623, 1.0292, 1.0021, 0.9822, 0.9694, 0.9632, 0.9623, 0.9654, 0.9711, 0.9782, 0.9855, 0.9922, 0.998, 1.0023, 1.0053, 1.0069, 1.0074, 1.007, 1.006, 1.0047, 1.0033, 1);
+  --dur-soft: 644ms;
+  --dur: 387ms;
+  --dur-bouncy: 712ms;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e0f12;
+  --bg-2: #15161b;
+  --fg-rgb: 232 233 238;
+  --fg-a2: 0.68;
+  --fg-a3: 0.5;
+  --accent: oklch(0.74 0.17 var(--accent-h));
+  --accent-soft: oklch(0.74 0.17 var(--accent-h) / 0.16);
+  --glass: rgb(255 255 255 / 0.055);
+  --glass-hover: rgb(255 255 255 / 0.085);
+  --glass-border: rgb(255 255 255 / 0.075);
+  --glass-hi: rgb(255 255 255 / 0.12);
+  --surface: rgb(21 22 27 / 0.74);
+  --code-bg: rgb(8 9 12 / 0.55);
+  --shadow:
+    0 1px 1px rgb(0 0 0 / 0.14), 0 3px 6px rgb(0 0 0 / 0.14), 0 10px 20px rgb(0 0 0 / 0.16),
+    0 28px 56px rgb(0 0 0 / 0.2);
+  --shadow-lift:
+    0 2px 2px rgb(0 0 0 / 0.14), 0 8px 16px rgb(0 0 0 / 0.18), 0 22px 44px rgb(0 0 0 / 0.24),
+    0 48px 96px rgb(0 0 0 / 0.28);
+  --pop: rgb(28 29 34 / 0.97);
+  --on-accent: #1d120d;
+  --aurora-1: oklch(0.64 0.21 var(--accent-h) / 0.37);
+  --aurora-2: oklch(0.62 0.13 calc(var(--accent-h) + 150) / 0.25);
+  --aurora-3: oklch(0.72 0.14 calc(var(--accent-h) + 45) / 0.18);
+  --aurora-4: oklch(0.58 0.2 calc(var(--accent-h) + 320) / 0.26);
+  --aurora-5: oklch(0.58 0.15 calc(var(--accent-h) + 195) / 0.26);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #ecebe7;
+  --bg-2: #f4f2ee;
+  --fg-rgb: 31 32 38;
+  --fg-a2: 0.74;
+  --fg-a3: 0.56;
+  --accent: oklch(0.6 0.19 var(--accent-h));
+  --accent-soft: oklch(0.6 0.19 var(--accent-h) / 0.12);
+  --glass: rgb(255 255 255 / 0.5);
+  --glass-hover: rgb(255 255 255 / 0.68);
+  --glass-border: rgb(255 255 255 / 0.7);
+  --glass-hi: rgb(255 255 255 / 0.95);
+  --surface: rgb(251 250 247 / 0.82);
+  --code-bg: rgb(31 32 38 / 0.045);
+  --shadow:
+    0 1px 1px rgb(60 50 40 / 0.04), 0 3px 6px rgb(60 50 40 / 0.045), 0 10px 20px rgb(60 50 40 / 0.06),
+    0 28px 56px rgb(60 50 40 / 0.08);
+  --shadow-lift:
+    0 2px 2px rgb(60 50 40 / 0.05), 0 8px 16px rgb(60 50 40 / 0.07), 0 22px 44px rgb(60 50 40 / 0.1),
+    0 48px 96px rgb(60 50 40 / 0.12);
+  --pop: rgb(250 249 246 / 0.97);
+  --on-accent: #fff6f0;
+  --aurora-1: oklch(0.8 0.15 var(--accent-h) / 0.575);
+  --aurora-2: oklch(0.84 0.1 calc(var(--accent-h) + 150) / 0.46);
+  --aurora-3: oklch(0.88 0.11 calc(var(--accent-h) + 45) / 0.46);
+  --aurora-4: oklch(0.83 0.12 calc(var(--accent-h) + 320) / 0.42);
+  --aurora-5: oklch(0.85 0.09 calc(var(--accent-h) + 195) / 0.4);
+}

@@ -21,7 +21,8 @@ interface AboutConfig {
     href?: string;
     wide?: boolean;
   }[];
-  experiences?: { period: string; title: string; detail?: string }[];
+  experienceTitle?: string;
+  experiences?: { period: string; title: string; detail?: string; href?: string; icon?: IconKey }[];
   anime?: { name: string; cover: string; url?: string }[];
   games?: { name: string; note?: string; cover?: string }[];
   milestone: { title: string; start: string; end: string } | null;
@@ -39,10 +40,20 @@ export const aboutConfig: AboutConfig = {
   tags: ['独立开发', '周末远足', '收集唱片'],
   skills: ['Astro', 'TypeScript', 'HTML & CSS', 'Git', 'Markdown', 'Node.js'],
   personality: { type: 'INFP', description: '喜欢安静地观察，再把发现的细节写下来。' },
+  experienceTitle: '沿途手记',
   experiences: [
-    { period: '2025.04', title: '开通博客' },
-    { period: '2025.11', title: '开始拍照' },
-    { period: '2026.03', title: '整理旅行手记' },
+    {
+      period: '2026.12', title: '在岛上，错过一次快门', icon: 'compass',
+      detail: '搭末班车到海边，把没拍到的白帆画在明信片上。', href: '/posts/island/',
+    },
+    {
+      period: '2026.11', title: '星期天，把唱片翻个面', icon: 'headphones',
+      detail: '从头听到尾，终于记住了最喜欢的那首歌的前奏。', href: '/posts/vinyl/',
+    },
+    {
+      period: '2026.11', title: '开始写三行日记', icon: 'book',
+      detail: '每天留一行给明天。那天写的是去买面包。', href: '/posts/pocket/',
+    },
   ],
   cards: [
     { title: '海岸与山野', label: '镜头里', icon: 'images', cover: '/demo/coast.webp' },

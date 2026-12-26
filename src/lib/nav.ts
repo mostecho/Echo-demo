@@ -1,4 +1,5 @@
 import { FEATURE_KEYS, authorConfig, navConfig, pagesConfig, seoConfig, type IconKey, type NavChild, type PageKey } from '../config';
+import { linkPath, visibleLink } from './link-visibility';
 import { getListedPosts } from './posts';
 
 export interface NavNode {
@@ -8,31 +9,33 @@ export interface NavNode {
   children?: NavChild[];
 }
 
-const norm = (h: string) => (h.replace(/\/$/, '') || '/');
+const disabled = new Set(
+  (Object.keys(pagesConfig) as PageKey[]).filter(key => !pagesConfig[key].enable).map(key => '/' + key),
+);
+if (!seoConfig.rss.enable) disabled.add('/rss.xml');
+if (!__BLOG_PUBLISH__ || !seoConfig.sitemap.enable) disabled.add('/sitemap-index.xml');
 
-/** 已关闭的内置页面与特色页面，对应的菜单入口会被裁掉 */
-function disabledPaths(): Set<string> {
-  return new Set((Object.keys(pagesConfig) as PageKey[]).filter((k) => !pagesConfig[k].enable).map((k) => `/${k}`));
-}
+export const linkEnabled = (href: string) => visibleLink(href, disabled);
 
 /** 合并配置里的菜单与已开启的特色页面，并裁掉指向已关闭页面的入口 */
 export function buildNav(): NavNode[] {
-  const off = disabledPaths();
-  const ok = (href?: string) => !href || !off.has(norm(href));
-
   const menu: NavNode[] = [];
   for (const { enable, ...item } of navConfig.menu) {
     if (enable === false) continue;
     if (item.children) {
-      const children = item.children.filter((c) => ok(c.href));
+      const children = item.children.filter((c) => linkEnabled(c.href));
       if (!children.length) continue;
-      menu.push({ ...item, children });
-    } else if (ok(item.href)) {
+      menu.push({ ...item, href: item.href && linkEnabled(item.href) ? item.href : undefined, children });
+    } else if (item.href && linkEnabled(item.href)) {
       menu.push(item);
     }
   }
 
-  const listed = new Set(menu.flatMap((m) => [m.href, ...(m.children?.map((c) => c.href) ?? [])]).filter(Boolean).map((h) => norm(h!)));
+  const listed = new Set<string>();
+  for (const item of menu) {
+    if (item.href) listed.add(linkPath(item.href));
+    for (const child of item.children ?? []) listed.add(linkPath(child.href));
+  }
   const features = FEATURE_KEYS.filter((k) => pagesConfig[k].enable && !listed.has(`/${k}`)).map((k) => ({
     label: pagesConfig[k].title,
     href: `/${k}`,
@@ -42,7 +45,7 @@ export function buildNav(): NavNode[] {
   return menu;
 }
 
-export const profileSocial = () => authorConfig.social.filter((s) => seoConfig.rss.enable || s.href !== '/rss.xml');
+export const profileSocial = () => authorConfig.social.filter((s) => linkEnabled(s.href));
 export const railSocial = () => profileSocial().filter((s) => s.rail);
 
 /** 随机文章：不含隐藏文章，且 Front Matter 里 random 不为 false */

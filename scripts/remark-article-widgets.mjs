@@ -52,6 +52,55 @@ export function embed(name, id) {
     return { href: `https://www.bilibili.com/video/${id}/`, src: `https://player.bilibili.com/player.html?bvid=${id}&autoplay=0` };
 }
 
+const providers = { github: 'GitHub', gitlab: 'GitLab', gitee: 'Gitee', gitea: 'Gitea' };
+const paths = {
+  article: 'M6 3h8l5 5v13H5V3h1m8 0v6h5M9 13h6m-6 4h4',
+  link: 'M10 14l4-4m-5 1-3 3a3.54 3.54 0 0 0 5 5l3-3m-3-8 3-3a3.54 3.54 0 0 1 5 5l-3 3',
+  branch: 'M6 3v12m0 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm3 3a9 9 0 0 0 9-9m0 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
+  arrow: 'M4 12h16m-7-7 7 7-7 7',
+  external: 'M6 18 18 6M7 6h11v11',
+};
+
+function icon(name) {
+  return element('svg', {
+    viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor',
+    strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', ariaHidden: 'true',
+  }, [element('path', { d: paths[name] })]);
+}
+
+// Use a single native link for the entire hit area, including the image and description.
+function renderLink(node, { href, title, desc, cover, card, inline, provider, repo, base }) {
+  const external = /^https?:/i.test(href);
+  const localPage = !external && !/^(?:#|mailto:)/i.test(href) && /\/(?:[?#].*)?$/.test(href);
+  const link = { href, ...(localPage ? { dataAstroPrefetch: 'hover' } : {}) };
+  const arrow = icon(external ? 'external' : 'arrow');
+  const description = desc ? [element('small', { className: 'aw-description' }, [text(desc)])] : [];
+  if (!card) {
+    wrap(node, 'span', { className: 'aw-cta' }, [
+      element('a', link, [element('span', {}, title), arrow]), ...description,
+    ]);
+    return;
+  }
+
+  const src = safeUrl(cover, base);
+  const emblem = src
+    ? element('img', { src, alt: '', loading: 'lazy', decoding: 'async', dataNoLightbox: '' })
+    : icon(provider ? 'branch' : external ? 'link' : 'article');
+  const meta = provider ? [
+    element('small', { className: 'aw-repo-provider' }, [text(providers[provider] + ' · ' + repo)]),
+  ] : [];
+  const className = provider ? 'aw-link-card aw-repo' : 'aw-link-card';
+  wrap(node, inline ? 'span' : 'div', { className }, [
+    element('a', link, [
+      element('span', { className: 'aw-emblem', ariaHidden: 'true' }, [emblem]),
+      element('span', { className: 'aw-link-copy' }, [
+        ...meta, element('span', { className: 'aw-link-title' }, title), ...description,
+      ]),
+      arrow,
+    ]),
+  ]);
+}
+
 function directiveLabel(node) {
   const first = node.children?.[0];
   if (node.type === 'containerDirective') {
@@ -106,22 +155,24 @@ function renderDirective(node, base, visit) {
   } else if (['btn', 'button', 'link', 'link-card'].includes(name) || (name === 'card' && !isBlock)) {
     const href = safeUrl(attrs.href || attrs.url, base, true);
     const card = ['link', 'link-card', 'card'].includes(name);
-    wrap(node, card && !isInline ? 'div' : 'span', { className: card ? 'aw-link-card' : 'aw-cta' }, href ? [
-      element('a', { href }, children.length ? children : [text(title || href)]),
-      ...(attrs.desc ? [element('small', {}, [text(attrs.desc)])] : []),
-    ] : [error(title || '链接地址无效')]);
+    if (href) renderLink(node, {
+      href, card, inline: isInline, base, cover: attrs.cover, desc: attrs.desc,
+      title: children.length ? children : [text(title || href)],
+    });
+    else wrap(node, 'span', {}, [error(title || '链接地址无效')]);
   } else if (Object.hasOwn(repoHosts, name) || name === 'repo') {
     const provider = name === 'repo' ? attrs.provider || 'github' : name;
     const repo = Object.hasOwn(repoHosts, provider) ? repositoryLink(provider, attrs) : undefined;
-    if (repo) wrap(node, isInline ? 'span' : 'div', { className: 'aw-link-card aw-repo' }, [
-      element('small', { className: 'aw-repo-provider' }, [text(provider)]),
-      element('a', { href: repo.href }, [text(title || repo.repo)]),
-      ...(attrs.desc ? [element('small', {}, [text(attrs.desc)])] : []),
-    ]);
+    if (repo) renderLink(node, {
+      ...repo, provider, card: true, inline: isInline, base,
+      title: [text(title || repo.repo)], desc: attrs.desc,
+    });
     else wrap(node, 'span', {}, [error(title || '仓库地址无效')]);
   } else if (['img', 'inlineimg', 'inline_img', 'inline-img'].includes(name)) {
     const src = safeUrl(attrs.src, base);
     const image = src && element('img', {
+      ...(/^\d{1,5}$/.test(attrs.width) && /^\d{1,5}$/.test(attrs.height) && +attrs.width && +attrs.height
+        ? { width: +attrs.width, height: +attrs.height } : {}),
       src, alt: attrs.alt ?? label, loading: 'lazy', decoding: 'async',
       ...(isInline ? { className: 'aw-inline-image', dataNoLightbox: '' } : {}),
     });
@@ -148,9 +199,9 @@ function renderDirective(node, base, visit) {
       element('button', { type: 'button', dataAwPlay: '', hidden: true }, [text('加载视频')]),
       element('a', { href: media.href, className: 'aw-media-source' }, [text(`在 ${provider} 观看`)]),
     ] : [error('视频编号无效')]);
-  } else if (name === 'checkbox') {
-    wrap(node, 'label', { className: 'aw-checkbox' }, [
-      element('input', { type: 'checkbox', checked: Object.hasOwn(attrs, 'checked') && attrs.checked !== 'false', disabled: true }),
+  } else if (name === 'checkbox' || name === 'radio') {
+    wrap(node, 'label', { className: name === 'radio' ? 'aw-radio' : 'aw-checkbox' }, [
+      element('input', { type: name, checked: Object.hasOwn(attrs, 'checked') && attrs.checked !== 'false', disabled: true }),
       text(label || title),
     ]);
   } else if (name === 'kbd' || name === 'keyboard') {
@@ -164,7 +215,9 @@ function renderDirective(node, base, visit) {
   } else if (name === 'bubble') {
     wrap(node, 'abbr', { className: 'aw-bubble', title: attrs.text || attrs.title });
   } else if (name === 'spoiler' || name === 'hideinline') {
-    wrap(node, 'span', { className: 'aw-spoiler', dataAwSpoiler: '', tabIndex: 0, ariaLabel: '隐藏内容，按 Enter 揭示' });
+    wrap(node, 'span', { className: 'aw-spoiler', dataAwSpoiler: '', tabIndex: 0 }, [
+      element('span', {}, children),
+    ]);
   } else if (name === 'typeit') {
     wrap(node, isBlock ? 'div' : 'span', { className: 'aw-typeit' });
   } else {
@@ -173,32 +226,47 @@ function renderDirective(node, base, visit) {
   }
 }
 
-export default function remarkArticleWidgets({ base = '/' } = {}) {
+export default function articleWidgets({ base = '/' } = {}) {
   base = base.replace(/\/$/, '');
-  return (tree) => {
-    const visit = (node) => {
-      if (['textDirective', 'leafDirective', 'containerDirective'].includes(node.type)) {
-        renderDirective(node, base, visit);
-      } else if (node.type === 'code' && Object.hasOwn(interactiveFences, node.lang)) {
-        const kind = { chartjs: 'chart', score: 'abc' }[node.lang] ?? node.lang;
-        const label = interactiveFences[node.lang];
-        const source = node.value;
-        wrap(node, 'figure', { className: 'aw-generated', dataAwRender: kind }, [
-          element('figcaption', {}, [text(node.meta?.trim() || label)]),
-          element('button', { type: 'button', dataAwRun: '', hidden: true }, [text(`显示${label}`)]),
-          element('div', { className: 'aw-output', dataAwOutput: '' }),
-          element('p', { className: 'aw-error', dataAwStatus: '', role: 'status', hidden: true }),
-          element('details', { className: 'aw-source' }, [
-            element('summary', {}, [text('查看源码')]),
-            // Astro's syntax highlighter replaces the pre element and its attributes.
-            element('div', { dataAwSource: '' }, [element('pre', {}, [element('code', {}, [text(source)])])]),
-          ]),
-        ]);
-      } else {
-        node.children?.forEach(visit);
-      }
-    };
-    visit(tree);
+  function visit(node) {
+    if (['textDirective', 'leafDirective', 'containerDirective'].includes(node.type)) {
+      renderDirective(node, base, visit);
+    } else if (node.type === 'code' && Object.hasOwn(interactiveFences, node.lang)) {
+      const kind = { chartjs: 'chart', score: 'abc' }[node.lang] ?? node.lang;
+      const label = interactiveFences[node.lang];
+      const source = node.value;
+      wrap(node, 'figure', { className: 'aw-generated', dataAwRender: kind }, [
+        element('figcaption', {}, [text(node.meta?.trim() || label)]),
+        element('button', { type: 'button', dataAwRun: '', hidden: true }, [text(`显示${label}`)]),
+        element('div', { className: 'aw-output', dataAwOutput: '' }),
+        element('p', { className: 'aw-error', dataAwStatus: '', role: 'status', hidden: true }),
+        element('details', { className: 'aw-source' }, [
+          element('summary', {}, [text('查看源码')]),
+          // Native code nodes preserve YAML indentation. Plain text nodes strip it after line breaks.
+          element('div', { dataAwSource: '' }, [{ type: 'code', value: source }]),
+        ]),
+      ]);
+    } else {
+      node.children?.forEach(visit);
+    }
+  }
+
+  function transform(node, ctx) {
+    if (node.type === 'code' && !Object.hasOwn(interactiveFences, node.lang)) return;
+    // One replacement per outer widget keeps nested tabs and labels together.
+    for (let parent = ctx.parent(node); parent; parent = ctx.parent(parent)) {
+      if (parent.type.endsWith('Directive')) return;
+    }
+    const widget = structuredClone(node);
+    visit(widget);
+    ctx.replaceNode(node, widget);
+    ctx.data.astro.frontmatter.themeHasWidgets = true;
+  }
+
+  return {
+    // Include the deployment path and transform version in Astro's Markdown cache key.
+    name: `echo-widgets-v6:${base}`,
+    textDirective: transform, leafDirective: transform, containerDirective: transform, code: transform,
   };
 }
 

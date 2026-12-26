@@ -4,10 +4,11 @@ import Localized from '../components/Localized.astro';
 import Base from '../layouts/Base.astro';
 import { Icon } from '../components/react/Icon';
 import PostLink from '../components/PostLink.astro';
-import { errorPageConfig, pagesConfig, searchConfig } from '../config';
+import { notFound as errorPageConfig, search } from '../lib/config-defaults';
+import { pagesConfig } from '../config';
 import { getListedPosts, toLite } from '../lib/posts';
 
-const recent = errorPageConfig.recommend ? (await getListedPosts()).slice(0, 3).map(toLite) : [];
+const recent = errorPageConfig.recommend ? (await getListedPosts()).slice(0, Math.max(0, Math.floor(errorPageConfig.recentLimit))).map(toLite) : [];
 ---
 
 <Base title="404" noindex>
@@ -19,13 +20,13 @@ const recent = errorPageConfig.recommend ? (await getListedPosts()).slice(0, 3).
         <p class="mt-3 leading-relaxed text-fg-2"><Localized text={errorPageConfig.text} /></p>
         <nav class="mt-6 flex flex-wrap items-center gap-2">
           <a class="press home" href={sitePath('/')}><Icon name="home" size={16} /><Localized text="回到首页" /></a>
-          {searchConfig.enable && <button class="press" type="button" data-find-post><Icon name="search" size={16} /><Localized text="搜索" /></button>}
+          {search.enable && <button class="press" type="button" data-find-post><Icon name="search" size={16} /><Localized text="搜索" /></button>}
           {pagesConfig.archive.enable && <a class="press" href={sitePath('/archive/')}><Icon name="archive" size={16} /><Localized text="浏览归档" /></a>}
         </nav>
       </div>
     </section>
     {recent.length > 0 && <section class="rise mt-9" style="--i:1">
-      <h2 class="mb-4 text-lg font-semibold"><Localized text="最近发布" /></h2>
+      <h2 class="mb-4 text-lg font-semibold"><Localized text={errorPageConfig.recentTitle} /></h2>
       <div class="grid gap-3">{recent.map(post => <PostLink post={post} />)}</div>
     </section>}
   </div>

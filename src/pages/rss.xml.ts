@@ -1,6 +1,7 @@
 import { postPath, siteHome } from '../lib/paths';
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
+import { siteDescription } from '../lib/config-defaults';
 import { seoConfig, siteConfig } from '../config';
 import { getListedPosts } from '../lib/posts';
 
@@ -8,7 +9,7 @@ export async function GET(context: APIContext) {
   const posts = seoConfig.rss.enable ? (await getListedPosts()).slice(0, seoConfig.rss.limit) : [];
   return rss({
     title: siteConfig.title,
-    description: siteConfig.description,
+    description: siteDescription,
     site: siteHome(context.site),
     items: posts.map((p) => ({
       title: p.data.title,

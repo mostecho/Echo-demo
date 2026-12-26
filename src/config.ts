@@ -90,7 +90,7 @@ export const siteConfig = {
   /** 副标题：首页个人卡片和标签页标题里使用。例：'写代码，也写点别的' */
   subtitle: '文章、组件与个性配置演示。',
   /** 站点简介：搜索引擎结果和分享卡片里显示，建议 50-120 字 */
-  description: 'Echo 博客主题演示站，提供写作示例、交互组件和配置教程。',
+  description: 'Echo 博客主题演示站。阅读建站手记，试用文章组件，看看照片与日常记录。',
   /**
    * 站点地址：RSS、Sitemap、规范链接、分享链接都依赖它，部署前一定要改成自己的域名。
    * 通过部署环境的 SITE_URL 设置（子路径也写在网址中），这里由 Astro 生成，请勿直接改动。
@@ -109,7 +109,7 @@ export const authorConfig = {
   name: '南屿',
   /**
    * 头像：导航栏顶部、首页卡片、说说、关于页、文章右栏都用它。
-   * 本地图片放进 public/，例：'/demo/avatar.webp'；也可以写完整图片地址。留空则显示名字首字
+   * 本地图片放进 public/，例：'/images/avatar.webp'；也可以写完整图片地址。留空则显示名字首字
    */
   avatar: '/demo/avatar.webp',
   /** 首页个人卡片里的简介，建议两行以内 */
@@ -127,8 +127,8 @@ export const authorConfig = {
    * 图标可选值见上面的 IconKey。
    */
   social: [
+    { name: 'Echo 使用文档', href: 'https://mostecho.github.io/Echo-docs/', icon: 'book', rail: true },
     { name: 'GitHub', href: 'https://github.com/mostecho/Echo-demo', icon: 'github' },
-    // { name: '邮件', href: 'mailto:hello@example.com', icon: 'mail', rail: true },
     { name: 'RSS', href: '/rss.xml', icon: 'rss', rail: true },
   ] as SocialLink[],
 };
@@ -286,6 +286,10 @@ export const searchConfig = {
   hotkey: true,
   /** 每次最多显示几条结果 */
   limit: 8,
+  /** 本地搜索的初始条数。0 不展示。 */
+  initialLimit: 6,
+  /** 请求超时秒数，范围 1–60。 */
+  timeoutSeconds: 12,
   /** 每篇文章写入搜索索引的字数上限，文章很多时调小可以减小索引文件 */
   indexChars: 8000,
   /** 是否把说说也放进搜索 */

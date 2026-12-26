@@ -2,11 +2,12 @@ import { homeConfig } from '../config';
 import { countBy, getPosts, toLite } from './posts';
 
 export async function getHomeFeed() {
-  const visible = (await getPosts()).filter((post) => post.data.home && !post.data.hidden);
-  const local = visible.filter((post) => !post.data.external).map(toLite);
-  const pinned = visible.filter((post) => post.data.pinned)
-    .sort((a, b) => b.data.weight - a.data.weight || b.data.date.valueOf() - a.data.date.valueOf())
+  // getPosts 已按日期倒序排列。同权重保持原顺序，每篇只计算一次摘要和阅读时间。
+  const visible = (await getPosts())
+    .filter(({ data }) => data.home && !data.hidden && (!data.external || data.pinned))
     .map(toLite);
+  const local = visible.filter((post) => !post.external);
+  const pinned = visible.filter((post) => post.pinned).sort((a, b) => b.weight - a.weight);
   const ordinary = local.filter((post) => !post.pinned);
   const configuredSize = Math.floor(homeConfig.postsPerPage);
   const size = Number.isFinite(configuredSize) && configuredSize > 0 ? configuredSize : 12;

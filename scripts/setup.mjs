@@ -1,9 +1,11 @@
-// 初始化向导：npm run setup
-// 也可以传参跳过提问：npm run setup -- --title 我的博客 --name 张三 --hue 188
+// 初始化向导：node scripts/setup.mjs
+// 也可以传参跳过提问：node scripts/setup.mjs --title 我的博客 --name 张三 --hue 188
 import fs from 'node:fs';
 import readline from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import ts from 'typescript';
+import { byId } from './settings/fields.mjs';
+import { parse, configValue, replaceConfig } from './config-source.mjs';
 
 const FILE = 'src/config.ts';
 let rl;
@@ -16,31 +18,33 @@ try {
       name: { type: 'string' },
       bio: { type: 'string' },
       hue: { type: 'string' },
+      'clear-social': { type: 'boolean' },
       yes: { type: 'boolean' },
       help: { type: 'boolean' },
     },
   });
   if (values.help) {
-    console.log('用法：npm run setup [-- --title 站点名 --subtitle 副标题 --description 简介 --name 作者 --bio 介绍 --hue 0到360 --yes]');
+    console.log(
+      '用法：node scripts/setup.mjs [--title 站点名 --subtitle 副标题 --description 简介 --name 作者 --bio 介绍 --hue 0到360 --clear-social --yes]',
+    );
     process.exit(0);
   }
+  if (!fs.lstatSync(FILE).isFile()) throw new Error(`请使用普通配置文件 ${FILE}`);
   const src = fs.readFileSync(FILE, 'utf8');
-  const source = ts.createSourceFile(FILE, src, ts.ScriptTarget.Latest, true);
-  if (source.parseDiagnostics.length) throw new Error(`${FILE} 存在语法错误，请修复后再运行初始化`);
+  const source = parse(FILE, src);
   const edits = [];
 
   function field(block, key) {
-    const declaration = source.statements
-      .filter(ts.isVariableStatement)
-      .flatMap((statement) => [...statement.declarationList.declarations])
-      .find((item) => ts.isIdentifier(item.name) && item.name.text === block);
-    const object = declaration?.initializer;
-    const property = object && ts.isObjectLiteralExpression(object)
-      ? object.properties.find((item) => ts.isPropertyAssignment(item) && item.name.getText(source).replace(/^['"]|['"]$/g, '') === key)
-      : undefined;
-    if (!property) throw new Error(`找不到 ${block}.${key}，请检查 ${FILE}`);
-    const value = property.initializer;
-    if (ts.isCallExpression(value) && ts.isIdentifier(value.expression) && value.expression.text === 'env') {
+    const value = configValue(source, block, key);
+    if (!value) throw new Error(`无法直接编辑 ${block}.${key}，请检查 ${FILE}`);
+    if (
+      ts.isCallExpression(value) &&
+      ts.isIdentifier(value.expression) &&
+      value.expression.text === 'env' &&
+      value.arguments[0]?.text === 'PUBLIC_BLOG_TITLE' &&
+      block === 'siteConfig' &&
+      key === 'title'
+    ) {
       const fallback = value.arguments[1];
       if (fallback && ts.isStringLiteralLike(fallback)) return fallback;
     }
@@ -58,35 +62,51 @@ try {
   };
 
   console.log('\n博客初始化\n');
-  for (const [block, key, option, question] of [
-    ['siteConfig', 'title', 'title', '站点名称'],
-    ['siteConfig', 'subtitle', 'subtitle', '副标题'],
-    ['siteConfig', 'description', 'description', '站点简介'],
-    ['authorConfig', 'name', 'name', '你的名字'],
-    ['authorConfig', 'bio', 'bio', '一句话介绍'],
-  ]) {
+  for (const id of ['siteConfig.title', 'siteConfig.subtitle', 'siteConfig.description', 'authorConfig.name', 'authorConfig.bio']) {
+    const { block, key, label, type } = byId.get(id);
+    const option = key;
     if (!rl && values[option] === undefined) continue;
     const node = field(block, key);
-    const value = await ask(question, node.text, option);
-    if ((key === 'title' || key === 'name') && !value.trim()) throw new Error('站点名称和作者名字不能为空');
-    const quoted = JSON.stringify(value).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    const value = await ask(label, node.text, option);
+    if (type === 'required' && !value.trim()) throw new Error('站点名称和作者名字不能为空');
+    const quoted = JSON.stringify(value)
+      .replace(/\u2028/g, '\\u2028')
+      .replace(/\u2029/g, '\\u2029');
     edits.push({ start: node.getStart(source), end: node.end, value: quoted });
   }
   if (rl || values.hue !== undefined) {
     const node = field('themeConfig', 'accentHue');
-    const hue = await ask('主色色相 0-360（32 橙红 / 188 青 / 225 蓝 / 146 绿 / 352 玫红）', node.text, 'hue');
+    const hue = await ask(
+      '主色色相 0-360（32 橙红 / 188 青 / 225 蓝 / 146 绿 / 352 玫红）',
+      node.text,
+      'hue',
+    );
     if (!hue.trim() || !Number.isFinite(Number(hue)) || Number(hue) < 0 || Number(hue) > 360) {
       throw new Error('--hue 必须是 0 到 360 之间的数字');
     }
     edits.push({ start: node.getStart(source), end: node.end, value: String(Math.round(Number(hue)) % 360) });
   }
 
+  const social = configValue(source, 'authorConfig', 'social');
+  if (values['clear-social']) {
+    if (!social || !ts.isArrayLiteralExpression(social)) {
+      throw new Error('社交链接使用了自定义表达式，请在配置面板或源码中手动调整。');
+    }
+    edits.push({ start: social.getStart(source), end: social.end, value: '[]' });
+  } else if (social && (!ts.isArrayLiteralExpression(social) || social.elements.length)) {
+    console.log('已保留原站社交链接。发布前请运行 npm run config 核对账号和邮箱，并检查文章、关于页、工具、友链与图库。');
+  }
+
   let updated = src;
   for (const edit of edits.sort((a, b) => b.start - a.start)) {
     updated = updated.slice(0, edit.start) + edit.value + updated.slice(edit.end);
   }
-  if (updated !== src) fs.writeFileSync(FILE, updated);
-  console.log(`\n${edits.length ? `已更新 ${FILE}` : '当前配置已保留'}。站点地址请通过环境变量 SITE_URL 设置（见 .env.example）。`);
+  if (updated !== src) {
+    replaceConfig(process.cwd(), new Map([[FILE, src]]), new Map([[FILE, updated]]));
+  }
+  console.log(
+    `\n${updated !== src ? `已更新 ${FILE}` : '当前配置已保留'}。站点地址请通过环境变量 SITE_URL 设置（见 .env.example）。`,
+  );
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;

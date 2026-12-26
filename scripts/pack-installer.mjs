@@ -5,14 +5,16 @@ import { stageTheme } from './stage-theme.mjs';
 
 const npmCli = process.env.npm_execpath;
 if (!npmCli || basename(npmCli) !== 'npm-cli.js') {
-  throw new Error('请通过 npm run pack:installer 打包。');
+  throw new Error('请通过 npm run test:release 打包。');
 }
 
 const output = resolve('output');
 mkdirSync(output, { recursive: true });
 const temporary = mkdtempSync(join(output, '.initializer-'));
 try {
-  cpSync('packages/create-astro-echo', temporary, { recursive: true });
+  for (const name of ['cli.mjs', 'package.json', 'README.md']) {
+    cpSync(join('packages/create-astro-echo', name), join(temporary, name));
+  }
   cpSync('LICENSE', join(temporary, 'LICENSE'));
   const template = join(temporary, 'template');
   stageTheme(template);

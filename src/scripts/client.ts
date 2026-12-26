@@ -1,12 +1,17 @@
 import Lenis from 'lenis';
-import { swapFunctions, type TransitionBeforePreparationEvent, type TransitionBeforeSwapEvent } from 'astro:transitions/client';
+import {
+  swapFunctions,
+  type TransitionBeforePreparationEvent,
+  type TransitionBeforeSwapEvent,
+} from 'astro:transitions/client';
 import { onPage } from '../lib/page';
-import { acquireScrollLock } from '../lib/scroll';
 import { initReveals } from './reveals';
-import { EASE_SPRING, reduced, motionChange } from '../lib/motion';
+import { reduced, motionChange } from '../lib/motion';
 import { initVisitMetrics } from './visits';
-import { getLanguage, translate } from '../lib/i18n';
 import { updateLanguage } from './language';
+import { initLightbox } from './lightbox';
+import { initCode } from './code-blocks';
+import { initShare } from './share';
 
 declare global {
   interface Window {
@@ -49,192 +54,68 @@ function updateProgress() {
 }
 
 /* ---------- 目录高亮 + 弹簧指示条 ---------- */
-let tocObserver: IntersectionObserver | null = null;
+let syncToc: ((refresh?: boolean) => void) | undefined;
 function initToc() {
-  tocObserver?.disconnect();
+  syncToc = undefined;
   const toc = document.querySelector<HTMLElement>('.toc');
-  if (!toc || !('IntersectionObserver' in window)) return;
+  if (!toc) return;
   const links = [...toc.querySelectorAll<HTMLAnchorElement>('a[data-id]')];
   const bar = toc.querySelector<HTMLElement>('.toc-bar');
   const heads = links.map((l) => document.getElementById(l.dataset.id!)).filter(Boolean) as HTMLElement[];
   const set = (id: string) => {
-    links.forEach((l) => l.classList.toggle('active', l.dataset.id === id));
-    const cur = links.find((l) => l.dataset.id === id);
-    if (cur && bar) {
-      bar.style.top = `${cur.offsetTop}px`;
+    const cur = links.find((link) => link.dataset.id === id);
+    if (!cur) return;
+    for (const link of links) {
+      link.classList.toggle('active', link === cur);
+      if (link === cur) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    }
+    if (toc.closest('details:not([open])') || !toc.clientHeight) return;
+    const top = cur.offsetTop;
+    const bottom = top + cur.offsetHeight;
+    if (bar) {
+      bar.style.top = `${top}px`;
       bar.style.height = `${cur.offsetHeight}px`;
     }
-  };
-  const visible = new Set<string>();
-  tocObserver = new IntersectionObserver(
-    (entries) => {
-      for (const en of entries) en.isIntersecting ? visible.add(en.target.id) : visible.delete(en.target.id);
-      const first = heads.find((h) => visible.has(h.id));
-      if (first) set(first.id);
-    },
-    { rootMargin: '-96px 0px -68% 0px' },
-  );
-  heads.forEach((h) => tocObserver!.observe(h));
-  if (heads[0]) set(heads[0].id);
-}
-
-/* ---------- 代码块：语言标签 + 复制 ---------- */
-const COPY = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
-const DONE = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-function initCode(scope: ParentNode = document) {
-  scope.querySelectorAll<HTMLElement>('.prose-blog pre.astro-code').forEach((pre) => {
-    if (pre.parentElement?.classList.contains('code-block')) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'code-block';
-    const head = document.createElement('div');
-    head.className = 'code-head';
-    const lang = document.createElement('span');
-    lang.textContent = pre.dataset.language && pre.dataset.language !== 'plaintext' ? pre.dataset.language : 'text';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'code-copy';
-    btn.ariaLabel = '复制代码';
-    btn.innerHTML = COPY;
-    btn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(pre.querySelector('code')?.textContent ?? pre.textContent ?? '');
-        btn.innerHTML = DONE;
-        setTimeout(() => (btn.innerHTML = COPY), 1600);
-      } catch {}
-    });
-    head.append(lang, btn);
-    pre.replaceWith(wrap);
-    wrap.append(head, pre);
-  });
-}
-
-/* ---------- 图片灯箱：从原图位置弹簧放大 ---------- */
-// 捕获水合前、懒加载和站内切换后的图片错误。静态封面下方已有主题海报。
-function imageUnavailable(image: HTMLImageElement) {
-  if (image.matches('[data-static-cover], [data-video-poster]')) {
-    image.hidden = true;
-  } else if (image.matches('.prose-blog img, .moment-img-wrap img')) {
-    const notice = document.createElement('span');
-    notice.className = 'image-unavailable';
-    notice.dataset.i18n = '图片加载失败';
-    notice.textContent = translate(getLanguage(), '图片加载失败');
-    if (image.alt) notice.title = image.alt;
-    image.replaceWith(notice);
-  }
-}
-
-document.addEventListener('error', (event) => {
-  if (event.target instanceof HTMLImageElement) imageUnavailable(event.target);
-}, true);
-
-function initLightbox() {
-  for (const image of document.querySelectorAll<HTMLImageElement>('[data-static-cover], [data-video-poster], .prose-blog img, .moment-img-wrap img')) {
-    if (image.complete && !image.naturalWidth) imageUnavailable(image);
-  }
-  if (document.documentElement.dataset.lightbox !== '1') return;
-  document.querySelectorAll<HTMLImageElement>('.prose-blog img, .moment-img-wrap img').forEach((img) => {
-    if (img.closest('a, button') || img.matches('[role], [data-no-lightbox]')) return;
-    img.tabIndex = 0;
-    img.setAttribute('role', 'button');
-    img.setAttribute('aria-haspopup', 'dialog');
-    if (!img.alt) {
-      img.setAttribute('aria-label', translate(getLanguage(), '图片预览'));
-      img.dataset.i18nLabel = '图片预览';
-    }
-    img.dataset.lightboxTrigger = '';
-  });
-}
-
-function openLightbox(img: HTMLImageElement) {
-  if (document.getElementById('lightbox')) return;
-  const r = img.getBoundingClientRect();
-  const nw = img.naturalWidth || r.width;
-  const nh = img.naturalHeight || r.height;
-  if (!nw || !nh) return;
-  const fit = Math.min((innerWidth * 0.92) / nw, (innerHeight * 0.88) / nh);
-  const scale = Math.min(fit, Math.max(1, r.width / nw));
-  const W = nw * scale;
-  const H = nh * scale;
-
-  const box = document.createElement('dialog');
-  box.id = 'lightbox';
-  box.setAttribute('aria-label', translate(getLanguage(), '图片预览'));
-  box.dataset.i18nLabel = '图片预览';
-  const big = new Image();
-  big.src = img.currentSrc || img.src;
-  big.alt = img.alt;
-  big.style.cssText = `left:${(innerWidth - W) / 2}px;top:${(innerHeight - H) / 2}px;width:${W}px;height:${H}px`;
-  const closeButton = document.createElement('button');
-  closeButton.type = 'button';
-  closeButton.className = 'lightbox-close';
-  closeButton.textContent = '×';
-  closeButton.setAttribute('aria-label', translate(getLanguage(), '关闭'));
-  closeButton.dataset.i18nLabel = '关闭';
-  box.append(big, closeButton);
-  document.body.append(box);
-  const opacity = img.style.opacity;
-  const releaseScroll = acquireScrollLock();
-  box.showModal();
-  closeButton.focus({ preventScroll: true });
-  img.style.opacity = '0';
-
-  const from = `translate(${r.left + r.width / 2 - innerWidth / 2}px, ${r.top + r.height / 2 - innerHeight / 2}px) scale(${r.width / W})`;
-  const anim = big.animate([{ transform: from }, { transform: 'none' }], { duration: reduced() ? 0 : 400, easing: EASE_SPRING, fill: 'both' });
-  requestAnimationFrame(() => box.classList.add('open'));
-
-  let closing = false;
-  let cleaned = false;
-  const cleanup = (restoreFocus = true) => {
-    if (cleaned) return;
-    cleaned = true;
-    removeEventListener('wheel', close);
-    document.removeEventListener('astro:before-swap', beforeSwap);
-    anim.cancel();
-    img.style.opacity = opacity;
-    box.close();
-    box.remove();
-    releaseScroll();
-    if (restoreFocus) {
-      // 等待 dialog 退出顶层后，再归还键盘焦点。
-      requestAnimationFrame(() => {
-        if (img.isConnected && document.activeElement === document.body) img.focus({ preventScroll: true });
-      });
+    // Only scroll the list. scrollIntoView would also move the article.
+    if (top < toc.scrollTop || bottom > toc.scrollTop + toc.clientHeight) {
+      toc.scrollTop = top - (toc.clientHeight - cur.offsetHeight) / 2;
     }
   };
-  const close = () => {
-    if (closing) return;
-    closing = true;
-    box.classList.remove('open');
-    if (reduced()) {
-      cleanup();
-      return;
+  if (!heads.length) return;
+  let active = '';
+  let line = 0;
+  syncToc = (refresh = false) => {
+    // Match the browser's anchor offset, including both scroll padding and margin.
+    if (refresh) {
+      const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const margin = parseFloat(getComputedStyle(heads[0]).scrollMarginTop) || 0;
+      line = padding + margin + 1;
     }
-    const back = img.getBoundingClientRect();
-    const to = `translate(${back.left + back.width / 2 - innerWidth / 2}px, ${back.top + back.height / 2 - innerHeight / 2}px) scale(${back.width / W})`;
-    const current = getComputedStyle(big).transform;
-    anim.cancel();
-    void big.animate([{ transform: current }, { transform: to }], { duration: 300, easing: EASE_SPRING, fill: 'both' })
-      .finished.then(() => cleanup(), () => cleanup());
+    let low = 0;
+    let high = heads.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (heads[mid].getBoundingClientRect().top <= line) low = mid + 1;
+      else high = mid;
+    }
+    const id = heads[Math.max(0, low - 1)].id;
+    if (refresh || active !== id) set(id);
+    active = id;
   };
-  const beforeSwap = () => cleanup(false);
-  box.addEventListener('cancel', (e) => {
-    e.preventDefault();
-    close();
-  });
-  box.addEventListener('click', close);
-  addEventListener('wheel', close, { passive: true });
-  document.addEventListener('astro:before-swap', beforeSwap);
+  toc.closest('details')?.addEventListener('toggle', () => syncToc?.(true));
+  syncToc(true);
 }
 
-document.addEventListener('click', (e) => {
-  const t = e.target as HTMLElement;
-  if (t instanceof HTMLImageElement && t.hasAttribute('data-lightbox-trigger')) openLightbox(t);
-});
-document.addEventListener('keydown', (e) => {
-  if (e.target instanceof HTMLImageElement && e.target.hasAttribute('data-lightbox-trigger') && (e.key === 'Enter' || e.key === ' ')) {
-    e.preventDefault();
-    openLightbox(e.target);
-  }
+// Touch screens do not consistently apply :active during a long press.
+// Capture ends on both release and scroll cancellation, without blocking scrolling.
+document.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'mouse' || !event.isPrimary || !(event.target instanceof Element)) return;
+  const spoiler = event.target.closest<HTMLElement>('[data-aw-spoiler]');
+  if (!spoiler) return;
+  spoiler.setPointerCapture(event.pointerId);
+  spoiler.dataset.awPress = '';
+  spoiler.addEventListener('lostpointercapture', () => delete spoiler.dataset.awPress, { once: true });
 });
 
 /* ---------- 专注阅读（熄灯） ---------- */
@@ -273,12 +154,15 @@ document.addEventListener('astro:before-preparation', (event) => {
   const load = navigation.loader;
   navigation.loader = async () => {
     await load();
+    // Prepare detached code blocks before the browser freezes the old page.
+    if (!navigation.signal.aborted && !navigation.defaultPrevented) initCode(navigation.newDocument);
     if (navigation.signal.aborted || navigation.defaultPrevented || reduced() || document.hidden) return;
     const main = document.querySelector('main');
     const nextMain = navigation.newDocument.querySelector('main');
     if (!main || !nextMain) return;
 
-    const shared = typeof document.startViewTransition === 'function' && CSS.supports('view-transition-name: post-cover');
+    const shared =
+      typeof document.startViewTransition === 'function' && CSS.supports('view-transition-name: post-cover');
     const hero = nextMain.querySelector<HTMLElement>('[data-post-hero]');
     const card = navigation.sourceElement?.closest<HTMLElement>('[data-post-card]');
     const leaving = main.querySelector<HTMLElement>('[data-post-hero]');
@@ -356,31 +240,47 @@ document.addEventListener('astro:before-swap', (event) => {
     viewTransition.skipTransition();
   }
   newDocument.documentElement.dataset.nav = navigationType === 'traverse' ? 'history' : '1';
-  // 代码工具栏会增加正文高度，需要在恢复阅读位置前插入。
-  initCode(newDocument);
 });
 /* ---------- 悬浮按钮：返回顶部 / 跳到评论 ---------- */
-function updateFab() {
-  const fab = document.getElementById('fab');
-  if (!fab) return;
-  const toggle = (name: string, show: boolean) => {
-    const button = fab.querySelector<HTMLButtonElement>(`[data-fab="${name}"]`);
-    if (!button) return;
-    const available = show || document.activeElement === button;
-    button.inert = !available;
-    button.classList.toggle('show', available);
-  };
-  const hasComments = !!document.getElementById('comments');
-  const comment = fab.querySelector<HTMLButtonElement>('[data-fab="comment"]');
-  if (comment) comment.hidden = !hasComments;
-  toggle('top', scrollY > innerHeight * 0.8);
-  toggle('comment', hasComments && scrollY > innerHeight * 0.4);
+// Resolve the current page's controls once, not on every scroll frame.
+let topButton: HTMLButtonElement | null = null;
+let commentButton: HTMLButtonElement | null = null;
+
+function initFab() {
+  topButton = document.querySelector('#fab [data-fab="top"]');
+  commentButton = document.querySelector('#fab [data-fab="comment"]');
+  if (commentButton) commentButton.hidden = !document.getElementById('comments');
+  updateFab();
 }
+
+function toggleFab(button: HTMLButtonElement | null, show: boolean) {
+  if (!button) return;
+  const available = show || document.activeElement === button;
+  if (button.inert === !available && button.classList.contains('show') === available) return;
+  button.inert = !available;
+  button.classList.toggle('show', available);
+}
+
+function updateFab() {
+  toggleFab(topButton, scrollY > innerHeight * 0.8);
+  if (commentButton && !commentButton.hidden) toggleFab(commentButton, scrollY > innerHeight * 0.4);
+}
+
+function refreshReadingPosition() {
+  syncToc?.(true);
+  updateProgress();
+  updateFab();
+}
+addEventListener('pageshow', refreshReadingPosition);
+addEventListener('resize', refreshReadingPosition);
 let scrollFrame = 0;
 addEventListener('scroll', () => {
+  // Safari 暂停后台标签页的动画帧时，锚点跳转仍会触发滚动事件。
+  if (document.hidden) syncToc?.();
   if (scrollFrame) return;
   scrollFrame = requestAnimationFrame(() => {
     scrollFrame = 0;
+    syncToc?.();
     updateProgress();
     updateFab();
   });
@@ -400,13 +300,12 @@ document.addEventListener('click', (e) => {
 /* ---------- 公告：关闭后按 id 记忆 ---------- */
 function initAnnouncement() {
   const el = document.getElementById('announcement');
-  if (!el) return;
+  if (!el?.querySelector('[data-dismiss]')) return;
   const key = `ann:${el.dataset.id}`;
   try { if (localStorage.getItem(key)) el.remove(); } catch { /* storage unavailable */ }
 }
 document.addEventListener('click', (e) => {
-  if (!(e.target as HTMLElement).closest?.('[data-dismiss]')) return;
-  const el = document.getElementById('announcement');
+  const el = (e.target as HTMLElement).closest?.('#announcement [data-dismiss]')?.closest<HTMLElement>('#announcement');
   if (!el) return;
   try {
     localStorage.setItem(`ann:${el.dataset.id}`, '1');
@@ -414,57 +313,8 @@ document.addEventListener('click', (e) => {
   el.remove();
 });
 
-/* ---------- 分享 ---------- */
-let shareReset: number;
-document.addEventListener('click', async (e) => {
-  const t = e.target as HTMLElement;
-  const bar = t.closest<HTMLElement>('[data-share]');
-  if (!bar) return;
-  const url = bar.dataset.url!;
-  if (t.closest('[data-share-copy]')) {
-    const label = bar.querySelector<HTMLElement>('[data-share-copy] [data-i18n]');
-    if (!label) return;
-    let message = '已复制';
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      const link = bar.querySelector('[data-permalink]');
-      if (link) window.getSelection()?.selectAllChildren(link);
-      message = '手动复制';
-    }
-    label.dataset.i18n = message;
-    label.textContent = translate(getLanguage(), message);
-    window.clearTimeout(shareReset);
-    shareReset = window.setTimeout(() => {
-      label.dataset.i18n = '复制链接';
-      label.textContent = translate(getLanguage(), '复制链接');
-    }, 2000);
-  } else if (t.closest('[data-share-native]')) {
-    try {
-      await navigator.share({ title: bar.dataset.title, url });
-    } catch {}
-  }
-});
-function initShare() {
-  const bar = document.querySelector<HTMLElement>('[data-share]');
-  if (!bar) return;
-  const native = bar.querySelector<HTMLButtonElement>('[data-share-native]');
-  if (native) native.hidden = typeof navigator.share !== 'function';
-  const qr = bar.querySelector<HTMLElement>('[data-share-qr]');
-  if (!qr) return;
-  bar.querySelector('#share-wechat')?.addEventListener('toggle', async () => {
-    if (!qr.closest(':popover-open') || qr.querySelector('svg')) return;
-    try {
-      const { renderSVG } = await import('uqr');
-      qr.innerHTML = renderSVG(bar.dataset.url!, { border: 4 });
-    } catch {
-      qr.textContent = translate(getLanguage(), '二维码生成失败，请复制链接分享。');
-    }
-  });
-}
-
 function initWidgets(scope: ParentNode) {
-  if (!scope.querySelector('[data-aw-tabs], [data-aw-render], [data-aw-embed], [data-aw-spoiler]')) return;
+  if (!scope.querySelector('[data-aw-tabs], [data-aw-render], [data-aw-embed]')) return;
   void import('./article-widgets').then(({ initArticleWidgets }) => {
     if (scope instanceof Node && scope.isConnected) initArticleWidgets(scope);
   }).catch(() => { /* 静态内容、源码及外链仍可访问。 */ });
@@ -511,8 +361,13 @@ function trackPageview() {
   // 首次加载由各统计脚本自己记录，之后的站内切换需要手动补一次
   if (pageCount++ === 0) return;
   const kind = document.body.dataset.analytics;
-  if (kind === 'ga4') (window as any).gtag?.('event', 'page_view', { page_path: location.pathname, page_title: document.title });
-  else if (kind === 'baidu') (window as any)._hmt?.push(['_trackPageview', location.pathname + location.search]);
+  const analytics = window as Window & {
+    gtag?: (event: string, name: string, fields: { page_path: string; page_title: string }) => void;
+    _hmt?: string[][];
+  };
+  if (kind === 'ga4')
+    analytics.gtag?.('event', 'page_view', { page_path: location.pathname, page_title: document.title });
+  else if (kind === 'baidu') analytics._hmt?.push(['_trackPageview', location.pathname + location.search]);
 }
 /* ---------- 生命周期 ---------- */
 initLenis();
@@ -539,7 +394,7 @@ onPage(() => {
   initializedMain = main;
   updateRuntime();
   updateLanguage();
-  updateFab();
+  initFab();
   initAnnouncement();
   initReveals(true);
   initShare();

@@ -1,4 +1,5 @@
 ---
+import { categories, tags as tagSettings } from '../lib/config-defaults';
 import Localized from './Localized.astro';
 import { Icon } from './react/Icon';
 import { taxonomyPath } from '../lib/paths';
@@ -12,11 +13,13 @@ const tags = type === 'tags';
 const search = tags ? '搜索标签' : '搜索分类';
 const empty = tags ? '没有找到标签' : '没有找到分类';
 const max = topics[0]?.count || 1;
-const featured = tags ? 8 : topics.length > 6 ? 3 : 6;
+const compact = topics.length > Math.max(0, Math.floor(categories.compactAfter));
+const featured = Math.max(0, Math.floor(tags ? tagSettings.featuredLimit
+  : compact ? categories.featuredLimit : topics.length));
 ---
 
 <div class="directory" data-directory>
-  {topics.length > (tags ? 1 : 6) && (
+  {(tags ? topics.length > 1 : compact) && (
     <div class="controls" inert>
       <label class="find">
         <Icon name="search" size={18} />

@@ -1,13 +1,13 @@
 ---
 import TopicDirectory from '../components/TopicDirectory.astro';
-import { pagesConfig } from '../config';
+import { categories } from '../lib/config-defaults';
 import { countBy, getListedPosts } from '../lib/posts';
 
 const posts = await getListedPosts();
 const titles = new Map<string, string[]>();
 for (const { data } of posts) {
   const preview = titles.get(data.category) ?? [];
-  if (preview.length < pagesConfig.categories.previewLimit) preview.push(data.title);
+  if (preview.length < categories.previewLimit) preview.push(data.title);
   titles.set(data.category, preview);
 }
 const topics = countBy(posts.map(p => p.data.category)).map(topic => ({ ...topic, titles: titles.get(topic.name) }));

@@ -3,12 +3,9 @@ import Localized from '../components/Localized.astro';
 import PostsExplorer from '../components/react/PostsExplorer';
 import { pagesConfig } from '../config';
 import { postHref } from '../lib/format';
-import { countBy, getListedPosts, toLite } from '../lib/posts';
+import { countBy, getListedPosts, postCard, toLite } from '../lib/posts';
 
-const posts = (await getListedPosts()).map((entry) => {
-  const { slug, title, description, date, category, tags, cover, pinned, minutes, words } = toLite(entry);
-  return { slug, title, description, date, category, tags: tags.slice(0, 2), cover, pinned, minutes, words };
-});
+const posts = (await getListedPosts()).map(entry => postCard(toLite(entry)));
 const categories = countBy(posts.map((p) => p.category));
 ---
 

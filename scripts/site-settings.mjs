@@ -1,6 +1,6 @@
 import { loadEnv } from 'vite';
 
-const local = new URL('http://localhost:4331/');
+const local = new URL('http://localhost:4321/');
 
 export function readBuildEnv(mode = 'production') {
   return { ...loadEnv(mode, process.cwd(), ''), ...process.env };
@@ -10,7 +10,7 @@ export function readBuildEnv(mode = 'production') {
 export function resolveSite(value, { required = false } = {}) {
   const raw = value?.trim();
   if (!raw) {
-    if (required) throw new Error('缺少 SITE_URL。请设置正式公开网址（含部署子路径），或运行 npm run build:preview 本地预览。');
+    if (required) throw new Error('缺少 SITE_URL。请设置正式公开网址（含部署子路径），或运行 npm run build -- --local 本地预览。');
     return { origin: local.origin, base: '/', url: local.href, configured: false };
   }
   let target;

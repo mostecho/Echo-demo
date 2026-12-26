@@ -31,3 +31,22 @@ export function* scanPosts(dir = join('src', 'content', 'posts')) {
   }
   yield* visit(dir);
 }
+
+/** Validate before Astro can merge two entries with the same collection ID. */
+export function postRouteErrors(posts) {
+  const seen = new Map();
+  const errors = [];
+  for (const { entry, id, error } of posts) {
+    if (error) { errors.push(`${entry}：${error}`); continue; }
+    // eslint-disable-next-line no-control-regex -- reject control characters in URLs
+    if (!id || id.split('/').some(part => !part || part === '.' || part === '..') || /[\\?#%\u0000-\u001f]/.test(id)) {
+      errors.push(`${entry}：无效的文章地址（${id}）`);
+      continue;
+    }
+    // Avoid producing two different pages that share a file on macOS or Windows.
+    const key = id.normalize('NFC').toLowerCase();
+    if (seen.has(key)) errors.push(`${entry}：地址与 ${seen.get(key)} 重复（${id}）`);
+    else seen.set(key, entry);
+  }
+  return errors;
+}

@@ -1,4 +1,5 @@
 ---
+import { searchPanel, siteDescription } from '../lib/config-defaults';
 import { logicalPath, siteHome, sitePath } from '../lib/paths';
 import { defaultLanguage, languages, translate, type MessageArgs } from '../lib/i18n';
 import { ClientRouter } from 'astro:transitions';
@@ -10,9 +11,9 @@ import Localized from '../components/Localized.astro';
 import Footer from '../components/Footer.astro';
 import {
   analyticsConfig, announcementConfig, articleConfig, authorConfig, commentReady, displayConfig, fabConfig,
-  navConfig, searchConfig, seoConfig, siteConfig, themeConfig,
+  navConfig, pagesConfig, seoConfig, siteConfig, themeConfig,
 } from '../config';
-import { buildNav, railSocial, randomSlugs } from '../lib/nav';
+import { buildNav, linkEnabled, railSocial, randomSlugs } from '../lib/nav';
 import { motionChange, motionLevels } from '../lib/motion';
 
 interface Props {
@@ -31,7 +32,7 @@ interface Props {
 }
 
 const { title, titleArgs, image, lang = siteConfig.lang, type = 'website', wide = false, noindex = false, jsonLd = [] } = Astro.props;
-const description = Astro.props.description?.trim() || siteConfig.description.trim() || authorConfig.bio || siteConfig.subtitle;
+const description = Astro.props.description?.trim() || siteDescription;
 const titleSource = title ?? siteConfig.subtitle;
 const titlePrefix = title ? '' : `${siteConfig.title} · `;
 const titleSuffix = title ? ` · ${siteConfig.title}` : '';
@@ -55,6 +56,9 @@ const rootStyle = [
   .join(';');
 
 const nav = buildNav();
+const announcementLink = announcementConfig.link && linkEnabled(announcementConfig.link)
+  ? sitePath(announcementConfig.link)
+  : undefined;
 const social = railSocial();
 const slugs = navConfig.tools.random ? await randomSlugs() : [];
 
@@ -64,7 +68,7 @@ const website = {
   '@context': 'https://schema.org',
   '@type': 'WebSite',
   name: siteConfig.title,
-  description: siteConfig.description.trim() || authorConfig.bio || siteConfig.subtitle,
+  description: siteDescription,
   url: siteHome(origin).href,
   inLanguage: siteConfig.lang,
 };
@@ -116,7 +120,8 @@ const fabComment = type === 'article' && fabConfig.comment && commentReady();
     {seoConfig.verification.yandex && <meta name="yandex-verification" content={seoConfig.verification.yandex} />}
     <meta name="theme-color" content="#0e0f12" />
     <slot name="head" />
-    {graph.length > 0 && <script type="application/ld+json" set:html={JSON.stringify(graph.length === 1 ? graph[0] : graph).replace(/</g, '\\u003c')} />}
+    {/* 每个对象单独输出，兼容直接读取顶层 @context 的浏览器。 */}
+    {graph.map((entry) => <script type="application/ld+json" set:html={JSON.stringify(entry).replace(/</g, '\\u003c')} />)}
 
     <script is:inline define:vars={{ def: themeConfig.defaultTheme, interfaceLanguage, languages, motionChange, motionLevels, allowMotion: !!display }}>
       (function () {
@@ -135,13 +140,13 @@ const fabComment = type === 'article' && fabConfig.comment && commentReady();
             t = localStorage.getItem('theme');
             p = JSON.parse(localStorage.getItem('prefs') || '{}') || {};
           } catch (e) {}
-          t = t || def;
+          if (t !== 'dark' && t !== 'light' && t !== 'system') t = def;
           if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
           d.dataset.theme = t;
           if (p.motion === 'standard' || p.motion === 'full') p.motion = 'on';
           d.dataset.motionChoice = allowMotion && motionLevels.includes(p.motion) ? p.motion : choice;
           updateMotion();
-          if (p.hue != null) d.style.setProperty('--accent-h', p.hue);
+          if (Number.isFinite(p.hue) && p.hue >= 0 && p.hue <= 360) d.style.setProperty('--accent-h', p.hue);
           if (p.aurora === 'off') d.dataset.aurora = 'off';
           var selected = languages.includes(p.language) ? p.language : undefined;
           d.dataset.language = selected || interfaceLanguage;
@@ -211,14 +216,10 @@ const fabComment = type === 'article' && fabConfig.comment && commentReady();
       nav={nav}
       social={social}
       tools={navConfig.tools}
-      randomSlugs={slugs}
-      search={{
-        enable: searchConfig.enable,
-        hotkey: searchConfig.hotkey,
-        limit: searchConfig.limit,
-        provider: searchConfig.provider,
-        algolia: searchConfig.enable && searchConfig.provider === 'algolia' ? searchConfig.algolia : undefined,
-      }}
+      randomSlugs={slugs.length > 64 ? slugs.slice(0, 2) : slugs}
+      remoteRandom={slugs.length > 64}
+      postsEnabled={pagesConfig.posts.enable}
+      search={searchPanel}
       display={display}
     />
 
@@ -235,10 +236,16 @@ const fabComment = type === 'article' && fabConfig.comment && commentReady();
         <main class:list={['mx-auto w-full', wide ? 'max-w-none' : 'max-w-[1240px]']}>
           {
             announcementConfig.enable && !wide && (
-              <div id="announcement" data-id={announcementConfig.id} class="glass focus-dim mb-6 flex items-center gap-3 px-5 py-3 text-sm" style="border-radius:999px">
+              <div id="announcement" data-id={announcementConfig.id} class="glass focus-dim mb-6 flex items-center gap-3 rounded-3xl px-4 py-3 text-sm sm:px-5">
                 <Icon name="megaphone" size={16} className="shrink-0 text-accent" />
-                <span class="min-w-0 flex-1 truncate">{announcementConfig.text}</span>
-                {announcementConfig.link && <a href={sitePath(announcementConfig.link)} class="shrink-0 text-accent hover:underline">{announcementConfig.linkText}</a>}
+                <div class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 leading-relaxed [overflow-wrap:anywhere]">
+                  <span>{announcementConfig.text}</span>
+                  {announcementLink && (
+                    <a href={announcementLink} class="font-medium text-accent underline-offset-4 hover:underline">
+                      {announcementConfig.linkText}
+                    </a>
+                  )}
+                </div>
                 {announcementConfig.dismissible && (
                   <button type="button" data-dismiss aria-label="关闭公告" data-i18n-label="关闭公告" class="grid size-6 shrink-0 place-items-center rounded-full text-fg-3 hover:text-fg"><Icon name="close" size={14} /></button>
                 )}

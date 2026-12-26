@@ -16,7 +16,7 @@ const SIZES = { sm: 520, md: 1280, lg: 2400 };
 export async function optimizeImages({ sourceDir = SRC, outputDir = OUT, manifest = MANIFEST } = {}) {
   if (!fs.existsSync(sourceDir)) {
     fs.mkdirSync(sourceDir, { recursive: true });
-    console.log(`已创建原图目录 ${sourceDir}，放入图片后再运行 npm run images。`);
+    console.log(`已创建原图目录 ${sourceDir}，放入图片后再运行 node scripts/optimize-images.mjs。`);
     return;
   }
   fs.mkdirSync(outputDir, { recursive: true });
@@ -52,6 +52,9 @@ export async function optimizeImages({ sourceDir = SRC, outputDir = OUT, manifes
     .filter((entry) => entry.isFile() && /\.(jpe?g|png|webp|gif)$/i.test(entry.name))
     .map((entry) => entry.name)
     .sort();
+  // Existing sites own gallery.ts. Keep producing lg unless the resolver opts in.
+  const resolver = path.join(path.dirname(manifest), 'gallery.ts');
+  const reuse = !fs.existsSync(resolver) || fs.readFileSync(resolver, 'utf8').includes('echo:reuse-md-for-small-images');
   const out = [];
   let untitled = 0;
   for (const file of files) {
@@ -59,20 +62,22 @@ export async function optimizeImages({ sourceDir = SRC, outputDir = OUT, manifes
     const id = prev?.id ?? slugOf(file);
     const input = path.join(sourceDir, file);
     const source = fs.readFileSync(input);
-    const meta = await sharp(source, { limitInputPixels: false }).metadata();
+    const meta = await sharp(source).metadata();
     const { width: w, height: h } = meta.autoOrient;
     const sourceHash = createHash('sha256').update(source).digest('hex');
     const output = (size) => path.join(outputDir, `${id}-${size}.webp`);
-    const stale = prev?.sourceHash !== sourceHash || Object.keys(SIZES).some((k) => !fs.existsSync(output(k)));
+    // md and lg use identical quality and never upscale. Small originals need only md.
+    const sizes = Object.entries(SIZES).filter(([key]) => !reuse || key !== 'lg' || w > SIZES.md);
+    const stale = prev?.sourceHash !== sourceHash || sizes.some(([key]) => !fs.existsSync(output(key)));
     let color = prev?.color;
     if (stale) {
-      for (const [k, px] of Object.entries(SIZES)) {
+      for (const [k, px] of sizes) {
         const width = Math.min(px, w);
         const temporary = `${output(k)}.${process.pid}.tmp`;
-        await sharp(source, { limitInputPixels: false }).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: k === 'sm' ? 74 : 80, effort: 4 }).toFile(temporary);
+        await sharp(source).rotate().resize({ width, withoutEnlargement: true }).webp({ quality: k === 'sm' ? 74 : 80, effort: 4 }).toFile(temporary);
         fs.renameSync(temporary, output(k));
       }
-      const { dominant } = await sharp(source, { limitInputPixels: false }).resize(48, 48, { fit: 'inside' }).removeAlpha().stats();
+      const { dominant } = await sharp(source).resize(48, 48, { fit: 'inside' }).removeAlpha().stats();
       color = '#' + [dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, '0')).join('');
       console.log('optimized', file, `${w}x${h}`);
     }

@@ -8,7 +8,7 @@ export async function buildSearchIndex(directory) {
 
   const recordsFile = new URL('search.json', directory);
   const syncing = process.env.BLOG_ALGOLIA_SYNC === '1';
-  if (syncing && provider !== 'algolia') throw new Error('请先启用 Algolia 搜索，再运行 npm run search:sync。');
+  if (syncing && provider !== 'algolia') throw new Error('请先启用 Algolia 搜索，再运行 node scripts/sync-algolia.mjs。');
 
   if (provider === 'local' || provider === 'disabled') return;
   if (provider === 'algolia') {

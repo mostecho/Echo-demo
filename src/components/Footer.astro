@@ -1,5 +1,6 @@
 ---
-import { analyticsConfig, authorConfig, footerConfig, pagesConfig, seoConfig, siteConfig } from '../config';
+import { analyticsConfig, authorConfig, footerConfig, pagesConfig, siteConfig } from '../config';
+import { linkEnabled } from '../lib/nav';
 import { sitePath } from '../lib/paths';
 import { Icon } from './react/Icon';
 import Localized from './Localized.astro';
@@ -10,10 +11,7 @@ const years = footerConfig.startYear < year ? `${footerConfig.startYear} – ${y
 const days = Math.max(0, Math.floor((Date.now() - new Date(siteConfig.since).valueOf()) / 86400000));
 const counter = analyticsConfig.busuanzi;
 const busuanzi = __BLOG_PUBLISH__ && counter.enable;
-const links = footerConfig.links.filter(({ href }) =>
-  (href !== '/sitemap-index.xml' || (__BLOG_PUBLISH__ && seoConfig.sitemap.enable)) &&
-  (href !== '/rss.xml' || seoConfig.rss.enable),
-);
+const links = footerConfig.links.filter(({ href }) => linkEnabled(href));
 ---
 
 <footer class="site-footer focus-dim">
@@ -29,7 +27,7 @@ const links = footerConfig.links.filter(({ href }) =>
     </div>
     <div class="footer-links">
       {links.map(({ href, name }) => <a href={sitePath(href)} class="footer-link">{name}</a>)}
-      {footerConfig.license.href && <a href={footerConfig.license.href} target="_blank" rel="noopener" class="footer-link inline-flex items-center gap-1.5" title="主题代码协议" data-i18n-title="主题代码协议"><Icon name="code" size={17} />{footerConfig.license.name}</a>}
+      {footerConfig.license.href && <a href={sitePath(footerConfig.license.href)} target="_blank" rel="noopener" class="footer-link inline-flex items-center gap-1.5" title="主题代码协议" data-i18n-title="主题代码协议"><Icon name="code" size={17} />{footerConfig.license.name}</a>}
     </div>
   </div>
   <div class="footer-details">

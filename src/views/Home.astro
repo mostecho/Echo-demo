@@ -7,7 +7,7 @@ import { authorConfig, homeConfig, pagesConfig, siteConfig } from '../config';
 import { getHomeFeed } from '../lib/home';
 import { profileSocial } from '../lib/nav';
 import { homePagePath } from '../lib/paths';
-import { getMoments, momentLite, type PostLite } from '../lib/posts';
+import { getMoments, momentLite, postCard, type PostLite } from '../lib/posts';
 
 interface Props {
   page?: number;
@@ -30,6 +30,7 @@ const profile = feed && {
   avatar: authorConfig.avatar || undefined,
   social: profileSocial(),
   posts: feed.articles,
+  tagCount: tags.length,
 };
 const preview = homeConfig.moments;
 const items = feed && pagesConfig.moments.enable && preview.enable && preview.limit > 0
@@ -50,6 +51,6 @@ const moments = items.length ? { interval: preview.interval, items } : undefined
     </header>
   )}
   {page === 1 && !homeConfig.tiles.profile && <h1 class="sr-only">{siteConfig.title}</h1>}
-  <BentoGrid client:load home={homeConfig} posts={visible} moments={moments} categories={categories} tags={tags} profile={profile} postsPage={pagesConfig.posts.enable} categoriesPage={showCategories} tagsPage={pagesConfig.tags.enable} />
-  <Pagination page={page} last={last} />
+  <BentoGrid client:load home={homeConfig} posts={visible.map(post => postCard(post, post.pinned ? 4 : 2))} moments={moments} categories={categories} tags={tags.slice(0, Math.max(0, homeConfig.tagsLimit))} profile={profile} postsPage={pagesConfig.posts.enable} categoriesPage={showCategories} tagsPage={pagesConfig.tags.enable} />
+  {last > 1 && <Pagination page={page} last={last} />}
 </Base>

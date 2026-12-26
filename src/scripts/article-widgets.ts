@@ -1,5 +1,27 @@
 import { chartConfig } from '../../scripts/remark-article-widgets.mjs';
 
+// Browsers cache rejected module imports. Only a later click should request the alternate URL.
+function renderer<T>(load: () => Promise<T>, retry: () => Promise<T>) {
+  let pending: Promise<T> | undefined;
+  return () => {
+    if (pending) return pending;
+    if (navigator.onLine === false) throw new TypeError('Offline');
+    pending = load().catch((error) => {
+      pending = undefined;
+      load = retry;
+      throw error;
+    });
+    return pending;
+  };
+}
+
+const loadMermaid = renderer(() => import('./mermaid'), () => import('./mermaid?retry'));
+const loadChart = renderer(() => import('chart.js/auto'), () => import('chart.js/auto?retry'));
+const loadScore = renderer(
+  () => import('abcjs/src/api/abc_tunebook_svg.js'),
+  () => import('abcjs/src/api/abc_tunebook_svg.js?retry'),
+);
+
 let widgetId = 0;
 const initialized = new WeakSet<Element>();
 const charts = new Map<HTMLElement, () => void>();
@@ -76,41 +98,46 @@ async function renderWidget(widget: HTMLElement, button: HTMLButtonElement) {
   try {
     if (!source) throw new Error('没有可渲染的源码');
     if (widget.dataset.awRender === 'mermaid') {
-      const { default: mermaid } = await import('mermaid');
+      const { default: mermaid } = await loadMermaid();
       if (!widget.isConnected) return;
-      mermaid.initialize({
-        startOnLoad: false, securityLevel: 'strict', theme: 'neutral',
-        secure: ['secure', 'securityLevel', 'startOnLoad', 'maxTextSize', 'suppressErrorRendering'],
-        suppressErrorRendering: true,
-      });
       const { svg } = await mermaid.render(`article-diagram-${++widgetId}`, source);
       if (!widget.isConnected) return;
       output.innerHTML = svg;
     } else if (widget.dataset.awRender === 'chart') {
       const config = chartConfig(source);
-      const { default: Chart } = await import('chart.js/auto');
+      const { default: Chart } = await loadChart();
       if (!widget.isConnected) return;
       const canvas = document.createElement('canvas');
       canvas.setAttribute('role', 'img');
       canvas.setAttribute('aria-label', widget.querySelector('figcaption')?.textContent || '图表');
       output.append(canvas);
-      const chart = new Chart(canvas, {
-        ...config,
-        options: { ...config.options, animation: false, responsive: true },
-      });
-      charts.set(widget, () => chart.destroy());
+      try {
+        const chart = new Chart(canvas, {
+          ...config,
+          options: { ...config.options, animation: false, responsive: true },
+        });
+        charts.set(widget, () => chart.destroy());
+      } catch (error) {
+        // Chart.js may register the canvas before validating scales and datasets.
+        Chart.getChart(canvas)?.destroy();
+        throw error;
+      }
     } else {
-      const { default: abcjs } = await import('abcjs');
+      // Only engrave the score. The full entry also bundles audio, MIDI and editing.
+      const { default: renderAbc } = await loadScore();
       if (!widget.isConnected) return;
-      const scores = abcjs.renderAbc(output, source, { responsive: 'resize' });
+      const scores = renderAbc(output, source, { responsive: 'resize' });
       if (!scores.some((score) => score.lines.length) || !output.querySelector('svg'))
         throw new Error('乐谱中没有可显示的音符');
     }
     button.hidden = true;
   } catch (error) {
+    if (!widget.isConnected) return;
     console.debug('Article widget rendering failed', error);
     output.replaceChildren();
-    status.textContent = '加载失败。可查看源码或重试。';
+    status.textContent = error instanceof TypeError
+      ? '组件加载失败，请在网络恢复后重试。仍无法显示时可查看源码。'
+      : '暂时无法显示，请检查源码。';
     status.hidden = false;
   } finally {
     button.disabled = false;
@@ -130,7 +157,7 @@ function loadEmbed(widget: HTMLElement, button: HTMLButtonElement) {
 }
 
 export function initArticleWidgets(scope: ParentNode) {
-  scope.querySelectorAll<HTMLElement>('[data-aw-tabs], [data-aw-render], [data-aw-embed], [data-aw-spoiler]').forEach((widget) => {
+  scope.querySelectorAll<HTMLElement>('[data-aw-tabs], [data-aw-render], [data-aw-embed]').forEach((widget) => {
     if (initialized.has(widget)) return;
     initialized.add(widget);
     if (widget.hasAttribute('data-aw-tabs')) initTabs(widget);
@@ -143,19 +170,6 @@ export function initArticleWidgets(scope: ParentNode) {
     if (play) {
       play.hidden = false;
       play.addEventListener('click', () => loadEmbed(widget, play), { once: true });
-    }
-    if (widget.hasAttribute('data-aw-spoiler')) {
-      const reveal = () => {
-        widget.classList.add('aw-visible');
-        widget.removeAttribute('aria-label');
-        widget.removeAttribute('tabindex');
-      };
-      widget.addEventListener('click', reveal, { once: true });
-      widget.addEventListener('keydown', (event) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        reveal();
-      });
     }
   });
 }

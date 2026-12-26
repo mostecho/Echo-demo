@@ -1,18 +1,23 @@
+import { stagedBuild } from './staged-build.mjs';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync,
+  symlinkSync, unlinkSync, writeFileSync,
+} from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import ts from 'typescript';
 import sharp from 'sharp';
-import { unified } from '@astrojs/markdown-remark';
-import remarkDirective from 'remark-directive';
-import remarkArticleWidgets, { chartConfig } from './remark-article-widgets.mjs';
+import { satteri } from '@astrojs/markdown-satteri';
+import { mdxToJs } from 'satteri';
+import math from './remark-math-usage.mjs';
+import articleWidgets, { chartConfig } from './remark-article-widgets.mjs';
 import { resolveSite } from './site-settings.mjs';
-import { scanPosts } from './content-ids.mjs';
-import remarkSitePaths from './remark-site-paths.mjs';
+import { postRouteErrors, scanPosts } from './content-ids.mjs';
+import sitePaths from './remark-site-paths.mjs';
 import { commentProblems, commentSettings } from '../src/lib/comment-settings.mjs';
 import { optimizeImages } from './optimize-images.mjs';
 import { resolvePersonality } from '../src/lib/personality.ts';
@@ -75,6 +80,61 @@ test('personality cards derive 16 profiles and respect explicit overrides', () =
 const settings = (vars) => commentSettings((key, fallback = '') => vars[key] ?? fallback);
 const runScript = (script, args, cwd) => spawnSync(process.execPath, [fileURLToPath(new URL(script, import.meta.url)), ...args], { cwd, encoding: 'utf8' });
 
+function cliFixture(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'echo cli '));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  const write = (file, text = 'keep') => {
+    mkdirSync(dirname(join(dir, file)), { recursive: true });
+    writeFileSync(join(dir, file), text);
+  };
+  write('src/lib/echo-cli.mjs', readFileSync(new URL('../src/lib/echo-cli.mjs', import.meta.url)));
+  write('package.json', '{"version":"1.0.0"}');
+  write('echo-theme.json', '{"version":"8.7.6"}');
+  const run = (command, CI = '', agent = 'npm/10') => spawnSync(process.execPath, ['src/lib/echo-cli.mjs', command], {
+    cwd: dir, env: { ...process.env, CI, NO_COLOR: '1', npm_config_user_agent: agent }, encoding: 'utf8',
+  });
+  return { dir, run, write };
+}
+
+test('CLI shows the installed theme version and explains incomplete dev installs', (t) => {
+  const { run } = cliFixture(t);
+  const install = run('install');
+  assert.equal(install.status, 0, install.stderr);
+  assert.match(install.stdout, /●●●●[\s\S]+version 8\.7\.6[\s\S]+github\.com\/mostecho\/Echo-demo/);
+  assert.doesNotMatch(install.stdout, /\x1b/);
+  assert.match(run('install', 'true').stdout, /^Echo v8\.7\.6 .+\n$/);
+  const dev = run('dev');
+  assert.equal(dev.status, 1);
+  assert.match(dev.stderr, /npm ci --include=dev/);
+  assert.match(run('install', '', 'pnpm/11').stdout, /pnpm run dev/);
+  assert.match(run('dev', '', 'pnpm/11').stderr, /pnpm install --prod=false/);
+});
+
+test('clean checks active servers and symlinks before removing only generated directories', (t) => {
+  const { dir, run, write } = cliFixture(t);
+  const keep = ['src/content/posts/me.md', 'src/config.ts', '.env', 'output/theme-upgrade/last.json',
+    'node_modules/astro/package.json', 'package-lock.json', 'public/upload.jpg', 'dist 2/index.html'];
+  const generated = ['dist', '.astro', 'node_modules/.astro', 'node_modules/.vite'];
+  for (const file of keep) write(file);
+  for (const name of generated) write(name + '/marker');
+  write('.astro/dev.json', JSON.stringify({ pid: process.pid }));
+  assert.equal(run('clean').status, 1);
+  assert.ok(existsSync(join(dir, 'dist/marker')));
+  rmSync(join(dir, '.astro/dev.json'));
+  const cache = join(dir, 'node_modules/.vite');
+  rmSync(cache, { recursive: true });
+  symlinkSync(join(dir, 'public'), cache, process.platform === 'win32' ? 'junction' : 'dir');
+  assert.equal(run('clean').status, 1);
+  assert.ok(existsSync(join(dir, 'dist/marker')));
+  unlinkSync(cache);
+  write('node_modules/.vite/marker');
+  const cleaned = run('clean');
+  assert.equal(cleaned.status, 0, cleaned.stderr);
+  for (const name of generated) assert.ok(!existsSync(join(dir, name)));
+  assert.equal(run('clean').status, 0);
+  for (const file of keep) assert.equal(readFileSync(join(dir, file), 'utf8'), 'keep');
+});
+
 test('formal deployments normalize root and project URLs, and reject placeholders', () => {
   assert.deepEqual(resolveSite('https://theme-check.github.io/Notebook/'), {
     origin: 'https://theme-check.github.io', base: '/Notebook', url: 'https://theme-check.github.io/Notebook/', configured: true,
@@ -86,15 +146,34 @@ test('formal deployments normalize root and project URLs, and reject placeholder
   }
 });
 
-test('root-relative Markdown links mount once; external and hash links are preserved', () => {
-  const tree = { type: 'root', children: [
-    { type: 'link', url: '/posts/a/#title' }, { type: 'image', url: '/img/a.webp' },
-    { type: 'definition', url: '//cdn.site.net/a' }, { type: 'link', url: '#heading' },
-    { type: 'mdxJsxTextElement', attributes: [{ type: 'mdxJsxAttribute', name: 'src', value: '/img/a.svg' }] },
-  ] };
-  remarkSitePaths({ base: '/notes' })(tree);
-  assert.deepEqual(tree.children.slice(0, 4).map((node) => node.url), ['/notes/posts/a/#title', '/notes/img/a.webp', '//cdn.site.net/a', '#heading']);
-  assert.equal(tree.children[4].attributes[0].value, '/notes/img/a.svg');
+test('Markdown links and literal MDX attributes use the deployment path once', async () => {
+  const mdastPlugins = [sitePaths({ base: '/notes' })];
+  const renderer = await satteri({ mdastPlugins }).createRenderer({ syntaxHighlight: false });
+  const { code } = await renderer.render([
+    '[Post](/posts/a/#title) ![Photo](/img/a.webp) [CDN][origin] [Hash](#heading)',
+    '', '[origin]: //cdn.site.net/a',
+  ].join('\n'));
+  for (const attr of ['href="/notes/posts/a/#title"', 'src="/notes/img/a.webp"', 'href="//cdn.site.net/a"', 'href="#heading"']) {
+    assert.ok(code.includes(attr), attr);
+  }
+  const mdx = mdxToJs('<video src="/v.mp4" poster="/img/a.svg" />\n\n<a href={frontmatter.link}>Open</a>', { mdastPlugins });
+  assert.ok(mdx.code.includes('/notes/v.mp4'));
+  assert.ok(mdx.code.includes('/notes/img/a.svg'));
+  assert.ok(mdx.code.includes('frontmatter.link'));
+});
+
+test('math loads styles only for rendered formulas and preserves literal examples', async () => {
+  const renderer = await satteri({
+    features: { math: true },
+    hastPlugins: [math()],
+  }).createRenderer({ syntaxHighlight: false });
+  const plain = await renderer.render('`$x$`\n\n```txt\n$$y$$\n```');
+  assert.ok(!plain.metadata.frontmatter.themeHasMath);
+  assert.doesNotMatch(plain.code, /class="katex/);
+  const formula = await renderer.render('$x^2$ and $y$\n\n```math\na + b\n```');
+  assert.equal(formula.metadata.frontmatter.themeHasMath, true);
+  assert.match(formula.code, /class="katex-display"/);
+  assert.equal(formula.code.match(/<math /g)?.length, 3);
 });
 
 test('taxonomy links match Astro routes for plus signs, Chinese names and mount paths', async () => {
@@ -218,6 +297,23 @@ test('setup preserves valid TypeScript, supports repeated runs and rejects inval
   } finally { rmSync(dir, { recursive: true }); }
 });
 
+test('setup only clears social links on explicit request and preserves custom expressions', t => {
+  const root = mkdtempSync(join(tmpdir(), 'echo-social-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'src'));
+  const file = join(root, 'src/config.ts');
+  const original = "export const authorConfig = {social: [{href: 'mailto:test@example.org'}] as SocialLink[]};";
+  writeFileSync(file, original);
+  assert.equal(runScript('./setup.mjs', ['--yes'], root).status, 0);
+  assert.equal(readFileSync(file, 'utf8'), original);
+  assert.equal(runScript('./setup.mjs', ['--clear-social'], root).status, 0);
+  assert.match(readFileSync(file, 'utf8'), /social: \[\] as SocialLink/);
+  const custom = 'export const authorConfig = {social: fromLocal()};';
+  writeFileSync(file, custom);
+  assert.notEqual(runScript('./setup.mjs', ['--clear-social'], root).status, 0);
+  assert.equal(readFileSync(file, 'utf8'), custom);
+});
+
 test('gallery rebuilds replaced originals, uses oriented dimensions and preserves edited metadata', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'blog-gallery-'));
   const sourceDir = join(dir, 'originals');
@@ -234,6 +330,11 @@ test('gallery rebuilds replaced originals, uses oriented dimensions and preserve
     const output = join(outputDir, `${first.id}-sm.webp`);
     let meta = await sharp(output).metadata();
     assert.deepEqual([meta.width, meta.height], [20, 40]);
+    assert.ok(!existsSync(join(outputDir, first.id + '-lg.webp')));
+    // Older gallery resolvers still construct the large URL unconditionally.
+    writeFileSync(join(dirname(manifest), 'gallery.ts'), '// custom legacy resolver');
+    await optimizeImages(options);
+    assert.ok(existsSync(join(outputDir, first.id + '-lg.webp')));
     const modified = statSync(output).mtimeMs;
     writeFileSync(manifest, JSON.stringify([{ ...first, title: '我的标题', artist: '作者', album: '相册', desc: '说明' }]));
     await optimizeImages(options);
@@ -254,12 +355,18 @@ test('gallery rebuilds replaced originals, uses oriented dimensions and preserve
   } finally { rmSync(dir, { recursive: true }); }
 });
 
-test('article widgets preserve Markdown, root-mounted URLs and safe fallbacks', async () => {
-  const renderer = await unified({
-    remarkPlugins: [remarkDirective, [remarkArticleWidgets, { base: '/notebook/' }]],
+function widgetRenderer(options) {
+  return satteri({
+    features: { directive: true },
+    mdastPlugins: [articleWidgets(options)],
   }).createRenderer({ syntaxHighlight: false });
+}
+
+test('article widgets preserve Markdown, root-mounted URLs and safe fallbacks', async () => {
+  const renderer = await widgetRenderer({ base: '/notebook/' });
   const { code } = await renderer.render([
     ':::note[Notice]{type=warning}', '', '**Body**', '', ':::',
+    '', ':radio[Selected]{checked} :radio[Other] :checkbox[Done]{checked}',
     '', '::link[About]{href="/about/"}',
     '', '::link[Unsafe]{href="javascript:alert(1)"}',
     '', '::github[Repository]{repo="withastro/astro"}',
@@ -270,6 +377,9 @@ test('article widgets preserve Markdown, root-mounted URLs and safe fallbacks', 
     '', '`::link[Literal]{href="/about/"}`',
   ].join('\n'));
   assert.match(code, /<aside[^>]+data-tone="warning"/);
+  assert.match(code, /type="radio" checked disabled/);
+  assert.match(code, /type="radio" disabled/);
+  assert.match(code, /type="checkbox" checked disabled/);
   assert.match(code, /<strong>Body<\/strong>/);
   assert.match(code, /href="\/notebook\/about\/"/);
   assert.match(code, /href="https:\/\/github.com\/withastro\/astro"/);
@@ -279,6 +389,94 @@ test('article widgets preserve Markdown, root-mounted URLs and safe fallbacks', 
   assert.match(code, /视频编号无效/);
   assert.match(code, /Keep this paragraph/);
   assert.match(code, /<code>::link/);
+});
+
+test('cards keep one link and only prefetch site pages', async () => {
+  const renderer = await widgetRenderer({ base: '/blog/' });
+  const { code } = await renderer.render([
+    '::link[Post]{href="/posts/hello/" cover="/photo.webp" desc="Summary"}',
+    '::button[Home]{href="/"}',
+    '::link[External]{href="https://example.org/" cover="javascript:bad"}',
+    '::button[Download]{href="/assets/example.zip"}',
+    '::button[Jump]{href="#heading"}',
+    ':hideinline[Hidden text]',
+    '::img[Photo]{src="/sample.webp" width=1280 height=960}',
+  ].join('\n\n'));
+  assert.equal(code.match(/<a /g)?.length, 5);
+  assert.equal(code.match(/data-astro-prefetch="hover"/g)?.length, 2);
+  assert.match(code, /href="\/blog\/posts\/hello\/"[^>]*data-astro-prefetch="hover"[^>]*>.*src="\/blog\/photo.webp".*Summary.*<\/a>/);
+  assert.match(code, /href="\/blog\/"[^>]*data-astro-prefetch="hover"/);
+  assert.doesNotMatch(code, /javascript:|aria-pressed/);
+  assert.match(code, /data-aw-spoiler[^>]*tabindex="0"><span>Hidden text<\/span>/);
+  assert.match(code, /width="1280" height="960"[^>]*src="\/blog\/sample.webp"/);
+});
+
+test('search excerpts keep visible widget labels and skip fenced examples', async () => {
+  const source = readFileSync(new URL('../src/lib/posts.ts', import.meta.url), 'utf8')
+    .replace(/^import .*astro:content.*$/m, '');
+  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } });
+  const { toPlainText } = await import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
+  const body = [
+    ':::note[提示]{type=tip}', '试试 :kbd[Enter] 继续', ':::',
+    '````markdown', '```mermaid', 'flowchart TD', '```', '````',
+    '~~~json', '{}', '~~~', '::link[旅行]{href="/posts/island/"}',
+  ].join('\r\n');
+  assert.equal(toPlainText(body), '提示 试试 Enter 继续 旅行');
+});
+
+test('widget fences preserve indentation, aliases and literal source', async () => {
+  const renderer = await widgetRenderer();
+  const source = [
+    '```mermaid', '---', 'config:', '  layout: elk', '---', 'flowchart TD', '  A --> B', '```',
+    '', '```chartjs', '{"title":"<b>literal</b>"}', '```',
+    '', '```score', 'X:1', 'K:C', 'CDE', '```',
+  ];
+  const { code } = await renderer.render(source.join('\n'));
+  assert.match(code, /config:\n  layout: elk\n---\nflowchart TD\n  A/);
+  assert.deepEqual([...code.matchAll(/data-aw-render="(\w+)"/g)].map((match) => match[1]), ['mermaid', 'chart', 'abc']);
+  assert.doesNotMatch(code, /<b>literal/);
+  const plain = await renderer.render('```markdown\n:::note[Just code]\n:::\n```');
+  assert.doesNotMatch(plain.code, /aw-note|data-aw-render/);
+});
+
+test('article widget aliases render in Markdown without a browser', async () => {
+  const renderer = await widgetRenderer({ base: '/blog/' });
+  for (const [names, className] of [
+    ['note tip info warning danger subnote', 'aw-note'],
+    ['fold hideblock hidetoggle spoiler-block', 'aw-fold'],
+    ['gallery gallery-group videos timeline timenode series friends card typeit', null],
+  ]) {
+    for (const name of names.split(' ')) {
+      const { code } = await renderer.render(`:::${name}[Title]\n\n**Text**\n\n:::`);
+      assert.ok(code.includes(`class="${className ?? 'aw-' + name}"`), name);
+      assert.match(code, /<strong>Text<\/strong>/);
+    }
+  }
+  for (const name of ['inline-img', 'inlineimg', 'inline_img']) {
+    const { code } = await renderer.render(`Image :${name}[icon]{src="/favicon.svg"}`);
+    assert.match(code, /src="\/blog\/favicon.svg"/, name);
+    assert.match(code, /data-no-lightbox/);
+  }
+  for (const name of ['github', 'gitlab', 'gitea', 'gitee', 'repo']) {
+    const { code } = await renderer.render(`::${name}[Project]{repo="org/project"}`);
+    assert.match(code, /aw-repo/);
+    assert.match(code, /\/org\/project"/);
+  }
+});
+
+test('Mermaid renders the built-in and ELK layouts without falling back', async () => {
+  const { default: mermaid } = await import('../src/scripts/mermaid.ts');
+  const diagram = 'flowchart LR\n A[写作] --> B[发布]';
+  for (const [name, text] of [
+    ['basic', diagram],
+    ['advanced', '---\nconfig:\n  layout: elk\n---\n' + diagram],
+  ]) {
+    const { svg, warnings } = await mermaid.render(name, text);
+    assert.deepEqual(warnings, []);
+    assert.match(svg, /<svg\b/);
+    assert.match(svg, /写作/);
+    assert.match(svg, /发布/);
+  }
 });
 
 test('chart presets require a valid chart type and at least one dataset', () => {
@@ -297,4 +495,84 @@ test('Devicon resolves short names, aliases and combined skills', async () => {
   assert.deepEqual(keys('C / C++'), ['c', 'cplusplus']);
   assert.deepEqual(keys('Rust'), ['rust']);
   assert.deepEqual(keys('unknown skill'), []);
+});
+
+test('build rejects duplicate normalized routes, malformed headers and invalid paths', () => {
+  const problems = postRouteErrors([
+    { entry: 'first.md', id: 'café' },
+    { entry: 'second.mdx', id: 'cafe\u0301' },
+    { entry: 'bad.md', id: 'a/../b' },
+    { entry: 'header.md', error: '缺少 Front Matter' },
+    { entry: 'ok.md', id: '分类/文章' },
+  ]);
+  assert.equal(problems.length, 3);
+  assert.match(problems[0], /second.mdx.*first.md/);
+  assert.match(problems[1], /无效/);
+  assert.match(problems[2], /Front Matter/);
+});
+
+test('failed generation preserves dist and successful replacement excludes obsolete pages', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'echo-output-'));
+  t.after(() => rmSync(dir, {recursive:true, force:true}));
+  const dist = join(dir, 'dist');
+  mkdirSync(dist);
+  writeFileSync(join(dist, 'index.html'), 'previous');
+  writeFileSync(join(dist, 'index 2.html'), 'stale');
+  await assert.rejects(stagedBuild(dir, async next => {
+    mkdirSync(next);
+    writeFileSync(join(next, 'index.html'), 'incomplete');
+    throw Error('broken link');
+  }), /broken link/);
+  assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), 'previous');
+  await stagedBuild(dir, async next => {
+    mkdirSync(next);
+    writeFileSync(join(next, 'index.html'), 'published');
+  });
+  assert.deepEqual(readdirSync(dist), ['index.html']);
+  assert.equal(readFileSync(join(dist, 'index.html'), 'utf8'), 'published');
+  assert.deepEqual(readdirSync(join(dir, 'output')), []);
+});
+
+test('disabled links include filtered listings and taxonomy detail pages but preserve articles', async () => {
+  const { visibleLink, linkPath } = await import('../src/lib/link-visibility.ts');
+  const disabled = new Set(['/posts', '/tags', '/about', '/rss.xml', '/series', '/categories']);
+  for (const href of ['/posts/?category=life', '/about#contact', '/tags/Notes/', '/series/one', '/categories/1/?p=2', '/rss.xml?v=1']) {
+    assert.equal(visibleLink(href, disabled), false, href);
+  }
+  for (const href of ['/posts/hello/', '/', '/tagset', '/timeline/', 'https://example.org/about/', 'mailto:author@example.org']) {
+    assert.equal(visibleLink(href, disabled), true, href);
+  }
+  assert.equal(linkPath('/gallery/?album=new#one'), '/gallery');
+});
+
+test('site map follows the configured boolean even with comments, formatting or examples', async () => {
+  const { sitemapEnabled } = await import('./config-source.mjs');
+  const source = value => `
+    // Example sitemap: { enable: false }
+    const ignored = { sitemap: { enable: true } };
+    export const seoConfig = { sitemap: { /* enable: true */ 'enable': ${value} } } as const;
+  `;
+  assert.equal(sitemapEnabled(source('true')), true);
+  assert.equal(sitemapEnabled(source('false')), false);
+  assert.throws(() => sitemapEnabled(source('custom()')), /seoConfig.sitemap.enable/);
+});
+
+test('custom article IDs cannot collide on case-insensitive filesystems', () => {
+  const errors = postRouteErrors([{entry: 'a.md', id: 'Notes/Echo'}, {entry: 'b.md', id: 'notes/echo'}]);
+  assert.match(errors[0], /b.md.*a.md/);
+});
+
+test('setup leaves overrides alone and a stale config write preserves an outside edit', async t => {
+  const { replaceConfig } = await import('./config-source.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'echo-config-race-'));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  mkdirSync(join(dir, 'src'));
+  const file = 'src/config.ts';
+  const original = "export const authorConfig = {name: 'demo', ...overrides};";
+  writeFileSync(join(dir, file), original);
+  assert.notEqual(runScript('./setup.mjs', ['--name', 'changed'], dir).status, 0);
+  const next = new Map([[file, 'export const authorConfig = {};']]);
+  assert.throws(() => replaceConfig(dir, new Map([[file, 'earlier']]), next), /其他地方修改/);
+  assert.equal(readFileSync(join(dir, file), 'utf8'), original);
+  assert.deepEqual(readdirSync(join(dir, 'src')), ['config.ts']);
 });

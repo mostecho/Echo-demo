@@ -6,8 +6,10 @@ export const articleConfig = {
     author: true,
     info: true,
     featuredTitle: '推荐阅读',
-    featured: ['image-pipeline', 'publish'] as string[],
-    recentLimit: 4, // 0 隐藏最近更新
+    featured: [] as string[], // 留空隐藏，单篇文章可用 sidebarPosts 指定
+    recentTitle: '最近更新',
+    tocDepth: 3 as 2 | 3,
+    recentLimit: 0, // 0 隐藏最近更新
   },
   /** 右栏的目录（单篇文章可以在 Front Matter 里写 toc: false 关闭） */
   toc: true,

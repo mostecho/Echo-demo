@@ -1,6 +1,6 @@
 {
   "name": "create-astro-echo",
-  "version": "0.1.0",
+  "version": "0.1.13",
   "description": "Create an Astro blog using the Echo theme",
   "type": "module",
   "private": true,

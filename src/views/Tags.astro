@@ -1,11 +1,11 @@
 ---
 import TopicDirectory from '../components/TopicDirectory.astro';
-import { pagesConfig } from '../config';
+import { tags as settings } from '../lib/config-defaults';
 import { countBy, getListedPosts } from '../lib/posts';
 
 const posts = await getListedPosts();
-let tags = countBy(posts.flatMap((p) => p.data.tags)).filter((t) => t.count >= pagesConfig.tags.minCount);
-if (pagesConfig.tags.limit > 0) tags = tags.slice(0, pagesConfig.tags.limit);
+let tags = countBy(posts.flatMap((p) => p.data.tags)).filter((t) => t.count >= settings.minCount);
+if (settings.limit > 0) tags = tags.slice(0, settings.limit);
 ---
 
 <TopicDirectory type="tags" topics={tags} />
