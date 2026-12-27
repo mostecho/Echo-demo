@@ -1,0 +1,96 @@
+---
+import { authorConfig, pagesConfig } from '../config';
+import { aboutMotto } from '../lib/config-defaults';
+import { profileSocial } from '../lib/nav';
+import { sitePath } from '../lib/paths';
+import Localized from './Localized.astro';
+import { Icon } from './react/Icon';
+
+const { avatar, name, bio } = authorConfig;
+const socials = profileSocial().slice(0, 3);
+const about = pagesConfig.about.enable;
+---
+
+<section class="article-author glass focus-dim" aria-label="关于作者" data-i18n-label="关于作者">
+  {avatar && <img class="wash" src={sitePath(avatar)} alt="" loading="lazy" decoding="async" />}
+  <div class="identity">
+    <div class="portrait" aria-hidden="true">
+      {avatar
+        ? <img src={sitePath(avatar)} alt="" loading="lazy" decoding="async" width="56" height="56" />
+        : Array.from(name)[0]}
+    </div>
+    <div class="identity-copy">
+      <div class="identity-name">
+        <strong class="display-heading">{name}</strong>
+        <span class="byline"><Localized text="作者" /></span>
+      </div>
+      {aboutMotto && aboutMotto !== bio && <p class="motto">{aboutMotto}</p>}
+    </div>
+  </div>
+  {bio && <p class="bio">{bio}</p>}
+  {(socials.length > 0 || about) && <div class="author-actions">
+    {socials.map(social => <a class="round-link press" href={sitePath(social.href)}
+      aria-label={social.name} title={social.name} data-i18n-title={social.name} data-i18n-label={social.name}>
+      <Icon name={social.icon ?? 'link'} size={17} />
+    </a>)}
+    {about && <a class="about-link press" href={sitePath('/about/')} data-astro-prefetch="hover">
+      <Localized text="关于我" /><Icon name="arrowUpRight" size={14} />
+    </a>}
+  </div>}
+</section>
+
+<style>
+  .article-author {
+    isolation: isolate;
+    overflow: hidden;
+    padding: 1.2rem;
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    background: radial-gradient(ellipse at 15% 0%, var(--accent-soft), transparent 75%), var(--glass);
+  }
+  /* Sample the same avatar for a diffuse tint, without another image request. */
+  .wash {
+    position: absolute; inset: -20% -10% auto; width: 120%; max-width: none; height: 122%;
+    z-index: -1; object-fit: cover; pointer-events: none;
+    mask-image: linear-gradient(black, transparent 92%); filter: blur(24px) saturate(1.45); opacity: 0.36;
+  }
+  .identity { display: flex; align-items: center; gap: 0.85rem; }
+  .portrait {
+    display: grid; place-items: center; flex: none; width: 3.5rem; aspect-ratio: 1; overflow: hidden;
+    font-size: 1.5rem; font-weight: 650; background: var(--glass-hover); border-radius: 50%;
+    box-shadow: 0 0 0 3px var(--glass-border), 0 4px 12px rgb(0 0 0 / 0.11);
+  }
+  .portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .identity-copy { min-width: 0; }
+  .identity-name { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+  .identity-name strong { font-size: 1.22rem; line-height: 1.3; font-weight: 680; }
+  .byline {
+    font-size: 0.68rem; line-height: 1.6; padding: 0.05rem 0.48rem; border-radius: 999px;
+    color: var(--color-fg-2); background: var(--glass); box-shadow: inset 0 0 0 1px var(--glass-border);
+  }
+  .motto { margin-top: 0.24rem; font-size: 0.77rem; line-height: 1.55; color: var(--color-fg-2); }
+  .bio { font-size: 0.875rem; line-height: 1.72; color: var(--color-fg-2); text-wrap: pretty; }
+  .author-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 0.52rem; }
+  .author-actions a {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; border-radius: 999px;
+    height: 2.2rem; color: var(--color-fg); background: var(--glass);
+    border: 1px solid var(--glass-border);
+    box-shadow: inset 0 1px var(--glass-hi), 0 2px 6px rgb(0 0 0 / 0.045);
+  }
+  .round-link { width: 2.2rem; }
+  .about-link { padding-inline: 0.9rem 0.75rem; font-size: 0.8125rem; font-weight: 550; margin-inline-start: auto; }
+  .author-actions a:is(:hover,:focus-visible) {
+    color: color-mix(in oklab, var(--accent) 68%, var(--color-fg)); background: var(--glass-hover);
+  }
+  @media (pointer: coarse) {
+    .author-actions { gap: 0.38rem; }
+    .author-actions a { height: 2.75rem; }
+    .round-link { width: 2.75rem; }
+  }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .wash { display: none; }
+    .article-author { background: var(--bg-2); backdrop-filter: none; }
+  }
+</style>
