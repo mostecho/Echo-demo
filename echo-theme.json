@@ -1,12 +1,12 @@
 {
   "format": 1,
-  "version": "0.1.15",
+  "version": "0.1.16",
   "files": {
     "astro.config.mjs": "8df9357fd24e6d800747122cab4ffef4473a76ad6bb995a12887a4e5129f47dd",
-    "package-lock.json": "c6a5869b03a7b1941b2f732643e60e0ba86ff18c5e41e0b2014e02f5deab536d",
-    "scripts/browser-smoke.mjs": "b7626762e32d484b0d405ff07f3cf32ea831ca8509fb4a2b9f6606ed2f53eaa7",
+    "package-lock.json": "8a5c5df50d7078834819daa1ac335ad583d5fc911500ee72819725bd7fb7d4a4",
+    "scripts/browser-smoke.mjs": "f58ce526cee8303b9dca3a5a232a53a7ff8bc37bf93ac2dec90a91605c284830",
     "scripts/build.mjs": "e6efe77c9e2dc9ee825b75faff25f2c1e21fe6bc58e85a7abb681ef9ddf47239",
-    "scripts/check-encrypted-build.mjs": "acedba36e8decea6654221847537a91f2d5125b2598e653c77e33922d741ea62",
+    "scripts/check-encrypted-build.mjs": "da08e2784e38792b65e4eb812156a4564954349c7dfcc0b7147f3fa3c20df20b",
     "scripts/check-output.mjs": "b67ada15252da921b4dc31df9c57a4924d3e25f03f6aa8bc73e288d4985174c7",
     "scripts/config-source.mjs": "cebb89378da7f205c633a3fc4be6ffe5a0ec35482fe6a905aed3a650d4e3f148",
     "scripts/content-ids.d.mts": "c09e4bd79b6a7be6ee63c9e278462fd6ee21d24087f2027e3bf3317f3f761215",
@@ -219,5 +219,5 @@
       "node": ">=22.23.4"
     }
   },
-  "checksum": "8c6ecb9d9ed3790ee3a4120122a1bb5be10aed7f074c67d9ec69add6fc87c39d"
+  "checksum": "08db62b36797aa109c64a23d780783ca808ac2d6c7e2dfe68dc97a3a4724763b"
 }

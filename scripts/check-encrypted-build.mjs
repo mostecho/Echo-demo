@@ -173,6 +173,14 @@ C D E F|G A B c|
 \`\`\`chart Invalid chart
 {}
 \`\`\`
+
+:::fold[Hidden chart]
+
+\`\`\`chart Nested graph
+{"type":"line","data":{"labels":["A","B"],"datasets":[{"data":[1,2]}]}}
+\`\`\`
+
+:::
 `;
 
 const run = (script, buildEnv = env) => {

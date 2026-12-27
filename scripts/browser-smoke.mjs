@@ -231,6 +231,13 @@ try {
       }
       if (extension === 'md')
         await page.screenshot({ path: 'output/playwright/article-widgets.png', fullPage: true });
+      const fold = page.locator('details').filter({ has: page.getByText('Hidden chart', { exact: true }) });
+      assert.equal(await fold.locator('canvas').count(), 0);
+      await fold.locator('summary').first().click();
+      await fold.locator('canvas').waitFor();
+      await fold.locator('summary').first().click();
+      await fold.locator('summary').first().click();
+      assert.equal(await fold.locator('canvas').count(), 1);
       assert.deepEqual(requested().sort(), ['chart', 'score']);
       const bilibili = page.locator('[data-aw-embed*="bilibili"]');
       assert.match(
