@@ -305,8 +305,10 @@ window.addEventListener('keydown', (e) => {
     $('#filter').focus();
   }
 });
-api()
-  .then((data) => {
+let careerTools;
+Promise.all([api(), import('/career-layout.mjs')])
+  .then(([data, tools]) => {
+    careerTools = tools;
     init(data);
     notice('');
   })

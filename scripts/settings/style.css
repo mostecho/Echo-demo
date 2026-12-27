@@ -821,3 +821,35 @@ details[open] > summary .chev {
 .night .remove {
   color: #f79789;
 }
+
+/* Local About editor */
+.journey-preview {
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.journey-preview p { margin: 0; }
+.journey-lane { position: relative; height: 10px; margin-top: 6px; border-radius: 99px; background: var(--border); }
+.journey-lane span { position: absolute; height: 100%; min-width: 9px; border-radius: inherit; }
+.journey-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; color: var(--fg); }
+.journey-legend span::before {
+  content: ''; display: inline-block; background-color: var(--dot); width: 9px; height: 9px;
+  margin-right: 6px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line);
+}
+.link-rows:not(:empty) + .add-links .journey-example { display: none; }
+.journey-dates { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 10px; }
+.journey-dates label { flex: 1 1 144px; }
+.journey-color { display: flex; gap: 6px; align-items: end; min-width: 0; }
+.journey-color label { flex: 1; }
+.journey-dates ~ .link-url { grid-column: auto; }
+.journey-color input::-webkit-color-swatch { border-radius: 8px; border: none; }
+.link-form .journey-color input[type=color] { padding: 3px; height: 42px; cursor: pointer; }
+.journey-color button { flex: none; padding-inline: 10px; }
+@media (max-width: 740px) {
+  .journey-color, .link-track, .journey-dates ~ .link-url { grid-column: 1/-1; }
+}

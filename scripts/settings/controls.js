@@ -1,4 +1,4 @@
-/* global $, make */
+/* global $, make, journeyDates, journeyPreview, journeyColor */
 /* exported palette, linksControl */
 // Browser-only controls. All author input is assigned as text, never markup.
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -125,6 +125,7 @@ function linksControl(f, items, icons, changed) {
     const titleKey = journey ? 'title' : social ? 'name' : 'label';
     const label = journey ? '经历' : social ? '社交链接' : type === 'child' ? '子菜单' : '菜单';
     const refs = new Map();
+    const preview = journey ? journeyPreview(array, group, refs) : null;
     function move(item, target, focus) {
       const from = array.indexOf(item);
       if (target < 0 || target >= array.length || from === target) return;
@@ -148,6 +149,7 @@ function linksControl(f, items, icons, changed) {
         row.querySelector('.item-note').textContent = subtitle(item);
         row.classList.toggle('muted', item.enable === false);
       });
+      preview?.();
       changed();
     }
     function append(item) {
@@ -188,7 +190,7 @@ function linksControl(f, items, icons, changed) {
       const caption = make('span', null, 'item-caption');
       caption.append(name, note);
       const symbol = make('span', null, 'symbol');
-      symbol.append(glyph(item.icon));
+      symbol.append(glyph(item.icon || (journey ? 'calendar' : undefined)));
       summary.append(handle, symbol, caption);
       for (const [cls, text, step] of [
         ['up', '↑', -1],
@@ -223,14 +225,13 @@ function linksControl(f, items, icons, changed) {
           control.checked = key === 'enable' ? item.enable !== false : !!item.rail;
         } else {
           control.value = item[key] || '';
-          if (key === 'period') control.placeholder = '2020 – 至今';
           if (key === 'href') control.placeholder = '/about/ 或 https://…';
         }
         control.oninput = () => {
           if (kind === 'switch') item[key] = control.checked;
           else if ((kind === 'icon' || kind === 'track') && !control.value) delete item[key];
           else item[key] = control.value;
-          if (kind === 'icon') symbol.replaceChildren(glyph(item.icon));
+          if (kind === 'icon') symbol.replaceChildren(glyph(item.icon || (journey ? 'calendar' : undefined)));
           if (key === titleKey) {
             for (const b of summary.querySelectorAll('button')) b.setAttribute('aria-label', b.title + item[key]);
           }
@@ -247,11 +248,11 @@ function linksControl(f, items, icons, changed) {
       }
       edit(titleKey, journey ? '标题' : '名称');
       if (journey) {
-        edit('period', '时间');
         edit('track', '时间轴位置', 'track');
-        edit('detail', '说明（可选）');
+        body.append(journeyDates(item, sync), journeyColor(item, sync));
       }
       edit('icon', '图标', 'icon');
+      if (journey) edit('detail', '说明（可选）');
       if (!item.children || item.href !== undefined) edit('href', journey ? '链接（可选）' : '链接', 'url');
       if (type === 'menu') edit('enable', '显示此项', 'switch');
       if (social) edit('rail', '也在导航栏显示', 'switch');
@@ -290,6 +291,24 @@ function linksControl(f, items, icons, changed) {
     }
     add('添加' + label, () => journey ? { title: '', period: '' } : { [titleKey]: '', href: '', icon: 'link' });
     if (type === 'menu') add('添加分组', () => ({ label: '', icon: 'layers', children: [] }));
+    if (journey) {
+      const example = make('button', '填入时间轴示例', 'journey-example');
+      example.type = 'button';
+      example.onclick = () => {
+        if (array.length) return;
+        const year = new Date().getFullYear();
+        const samples = [
+          { title: '学习', period: (year - 5) + ' – ' + (year - 2) },
+          { title: '工作', period: (year - 2) + ' – 至今' },
+          { title: '写博客', period: (year - 1) + '.03 – 至今', track: 'above', icon: 'book' },
+        ];
+        array.push(...samples);
+        samples.forEach(append);
+        sync();
+      };
+      actions.append(example);
+      preview();
+    }
     group.append(rows, actions);
     return group;
   }

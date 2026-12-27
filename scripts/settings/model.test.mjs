@@ -333,7 +333,8 @@ test('about entries preserve order, reject invalid paths and protect custom expr
   assert.throws(() => save([{ ...item, href: 'javascript:alert(1)' }]), /网址/);
   assert.throws(() => save([{ ...item, period: '' }]), /时间/);
   assert.throws(() => save([{ ...item, track: 'side' }]), /时间轴位置/);
-  const entries = [item, { title: '散步', period: '2025', track: 'above' }];
+  assert.throws(() => save([{ ...item, color: 'blue' }]), /颜色/);
+  const entries = [item, { title: '散步', period: '2025', track: 'above', color: '#5d63ff' }];
   assert.deepEqual(save(entries).fields.find(f => f.id === id).value, entries);
   assert.match(read(file), /近况/);
   writeFileSync(join(root, file), 'export const aboutConfig = { experiences: [...notes] };');

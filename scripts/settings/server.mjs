@@ -16,6 +16,8 @@ const assets = new Map([
   ['/review.js', ['review.js', 'text/javascript']],
   ['/panel.js', ['panel.js', 'text/javascript']],
   ['/form.js', ['form.js', 'text/javascript']],
+  ['/career-layout.mjs', ['../../src/lib/career-layout.mjs', 'text/javascript']],
+  ['/journey.js', ['journey.js', 'text/javascript']],
   ['/controls.js', ['controls.js', 'text/javascript']],
 ]);
 const host = '127.0.0.1';

@@ -644,3 +644,18 @@ test('media renders an accessible original link, safe embedded players and nativ
   assert.equal(code.match(/<iframe/g)?.length, 1);
   assert.match(code, /视频编号无效/);
 });
+
+test('career preview uses the published colors, month input and journal fallback', () => {
+  const stages = [
+    { period: '2018.09 – 2022.07', title: '学习', color: '#059669' },
+    { period: '2022-07 – 至今', title: '工作', color: 'invalid' },
+    { period: '2021.03', title: '实习', track: 'above' },
+  ];
+  const chart = careerLayout(stages, new Date('2026-12-01'));
+  assert.deepEqual(chart.phases.map(entry => entry.color), ['#059669', '#ef463c']);
+  assert.equal(chart.above.length, 1);
+  let hint;
+  const overlap = [...stages, { period: '2021 – 2022', title: '写作' }];
+  assert.equal(careerLayout(overlap, new Date('2026-12-01'), reason => { hint = reason; }), undefined);
+  assert.match(hint, /学习.*写作.*重叠/);
+});
