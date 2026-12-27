@@ -490,7 +490,13 @@ flowchart TD
   "data": {
     "labels": ["码头", "栈道", "灯塔"],
     "datasets": [
-      { "label": "照片数", "data": [8, 16, 12] }
+      {
+        "label": "照片数",
+        "data": [8, 16, 12],
+        "backgroundColor": ["#6393cd", "#ee7964", "#5da699"],
+        "borderRadius": 8,
+        "maxBarThickness": 64
+      }
     ]
   }
 }
@@ -505,7 +511,13 @@ flowchart TD
   "data": {
     "labels": ["码头", "栈道", "灯塔"],
     "datasets": [
-      { "label": "照片数", "data": [8, 16, 12] }
+      {
+        "label": "照片数",
+        "data": [8, 16, 12],
+        "backgroundColor": ["#6393cd", "#ee7964", "#5da699"],
+        "borderRadius": 8,
+        "maxBarThickness": 64
+      }
     ]
   }
 }

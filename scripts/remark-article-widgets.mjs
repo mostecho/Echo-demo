@@ -348,6 +348,23 @@ export default function articleWidgets({ base = '/' } = {}) {
   };
 }
 
+// GFM emits a disabled checkbox followed by plain text, with no associated label.
+export function taskLabels() {
+  return {
+    name: 'echo-task-labels-v1',
+    element: {
+      filter: ['input'],
+      visit(node, ctx) {
+        if (node.properties?.type !== 'checkbox' || node.properties.ariaLabel) return;
+        const item = ctx.parent(node);
+        if (!item?.properties?.className?.includes('task-list-item')) return;
+        const label = ctx.textContent(item).trim();
+        if (label) ctx.setProperty(node, 'ariaLabel', label);
+      },
+    },
+  };
+}
+
 export function chartConfig(source) {
   const config = JSON.parse(source);
   if (!config || !chartKinds.has(config.type) || !Array.isArray(config.data?.datasets) || !config.data.datasets.length)

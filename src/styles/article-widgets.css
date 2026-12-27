@@ -304,17 +304,21 @@
   .aw-generated figcaption { color: var(--color-fg); font-size: 0.94rem; font-weight: 600; margin-bottom: 0.75rem; }
   .aw-output:not(:empty) { margin-block: 0.7rem; min-width: 0; overflow-x: auto; }
   .aw-output { position: relative; }
+  .aw-generated { border-color: var(--aw-line); box-shadow: inset 0 1px var(--glass-hi); }
+  .aw-generated .aw-output:has(img) { padding-block: 0.45rem; }
   .aw-output .aw-diagram { box-shadow: none; border-radius: 0; }
+  @media (scripting: enabled) {
+    [data-aw-render="chart"]:not([data-aw-state="error"]) .aw-output:empty { aspect-ratio: 2; }
+    [data-aw-render="abc"]:not([data-aw-state="error"]) .aw-output:empty { aspect-ratio: 4; min-height: 5rem; }
+  }
   :is([data-aw-state="waiting"], [data-aw-state="loading"]) .aw-output:empty {
-    aspect-ratio: 2;
     border-radius: 0.85rem;
     background: linear-gradient(130deg, var(--aw-tint), rgb(var(--fg-rgb) / 0.035));
   }
-  [data-aw-render="abc"][data-aw-state] .aw-output:empty { aspect-ratio: 4; }
   .aw-output svg { display: block; max-width: 100%; height: auto; }
   .aw-output svg.abcjs-container { color: var(--color-fg); }
   .aw-source { margin-top: 0.7rem; font-size: 0.85rem; }
-  .aw-source summary { font-size: 0.83rem; padding: 0.35rem 0.2rem; color: var(--color-fg-3); }
+  .aw-source summary { font-size: 0.83rem; padding: 0.35rem 0.2rem; color: var(--color-fg-2); }
   .aw-source:not([open]) summary { width: fit-content; gap: 0.65rem; }
 
   .aw-label {
@@ -461,13 +465,11 @@
 
 .lightbox-diagram { background-color: #faf9f6; }
 
-/* Mermaid's neutral theme and Chart.js draw dark lines on transparent surfaces. */
-[data-theme="dark"] .prose-blog :is([data-aw-render="mermaid"], [data-aw-render="chart"]) .aw-output:not(:empty) {
-  color-scheme: light;
-  color: #1f2026;
-  background: #ecebe7;
+/* Keep lines legible on glass. Preserve the original colors of styled diagrams. */
+[data-theme="dark"] .prose-blog .aw-diagram[data-neutral] { filter: invert(1); }
+[data-theme="dark"] .prose-blog .aw-diagram:not([data-neutral]) {
+  background: #e4e4e4;
   border-radius: 0.65rem;
-  padding: 0.5rem;
 }
 
 @keyframes aw-typeit { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
@@ -501,6 +503,8 @@ html[data-motion="off"] .prose-blog .aw-typeit.aw-typing { animation: none; }
     .aw-audio-controls button svg { transition: opacity 160ms, scale 240ms var(--spring); }
     :is(.aw-audio-controls button, .aw-media-source, .aw-tab-list button):active { scale: 0.95; }
     .aw-link-card > a:not(.anchor) { transition: border-color 200ms, box-shadow 200ms; }
+    .aw-generated [data-aw-run] { transition: scale 290ms var(--spring), background-color 180ms; }
+    .aw-generated [data-aw-run]:active { scale: 0.96; }
   }
 }
 @keyframes aw-arrive {

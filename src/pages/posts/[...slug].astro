@@ -107,7 +107,7 @@ const jsonLd = [
     <header data-post-hero class="focus-dim relative flex min-h-[clamp(15rem,42svh,22rem)] items-end overflow-hidden text-white sm:min-h-[clamp(19rem,56vh,27rem)]" style="border-radius:1.5rem;box-shadow:var(--shadow)">
       <div data-post-cover class="absolute inset-0 overflow-hidden rounded-[inherit]">
         <StaticCover slug={meta.slug} title={meta.title} cover={meta.cover} priority />
-        <div class="absolute inset-0 bg-gradient-to-t from-[rgb(8_9_12/0.86)] via-[rgb(8_9_12/0.28)] to-transparent"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[rgb(8_9_12/0.9)] via-[rgb(8_9_12/0.42)] to-transparent"></div>
       </div>
       <div data-post-heading class="relative flex w-full flex-col gap-4 p-6 sm:p-10 lg:p-12">
         <div data-post-labels class="flex flex-wrap items-center gap-2">
@@ -117,7 +117,7 @@ const jsonLd = [
         </div>
         <h1 class="display-heading w-fit max-w-[22ch] text-[clamp(2rem,5.2vw,3.9rem)] font-semibold leading-[1.16] [text-wrap:balance]">{meta.title}</h1>
         <div data-post-meta class="flex flex-col gap-4">
-          <div class="mono flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-white/60">
+          <div class="mono flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-white/85">
             {articleConfig.meta.date && <span class="inline-flex items-center gap-1.5"><Icon name="calendar" size={13} />{fmtDate(meta.date)}</span>}
             {articleConfig.meta.readingTime && <span class="inline-flex items-center gap-1.5"><Icon name="clock" size={13} />{meta.minutes} min</span>}
             {articleConfig.meta.wordCount && <span class="inline-flex items-center gap-1.5"><Icon name="text" size={13} /><Localized text="{count} 字" args={{ count: fmtWords(meta.words) }} /></span>}

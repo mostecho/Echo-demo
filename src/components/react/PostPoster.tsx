@@ -20,15 +20,15 @@ export function PostPoster({ post, variant = 'tall', prefetch = true, priority }
         <div className="absolute inset-0">
           <Cover slug={post.slug} title={post.title} cover={post.cover} priority={priority} />
         </div>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgb(8_9_12/0.86)] via-[rgb(8_9_12/0.28)] to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgb(8_9_12/0.9)] via-[rgb(8_9_12/0.42)] to-transparent" />
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 p-4">
-        <span className="mr-auto truncate rounded-full bg-black/40 px-3 text-xs leading-7 text-white/85 shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]">
+        <span className="mr-auto truncate rounded-full bg-black/50 px-3 text-xs leading-7 text-white/85 shadow-[inset_0_1px_0_rgb(255_255_255/0.14)]">
           {post.category}
         </span>
         {post.pinned && (
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-black/40 text-white/85">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-black/50 text-white/85">
             <Icon name="pin" size={14} />
           </span>
         )}
@@ -47,13 +47,13 @@ export function PostPoster({ post, variant = 'tall', prefetch = true, priority }
         </h2>
         <div className={`flex flex-col ${big ? 'gap-3' : 'gap-2'}`}>
           {post.description && (
-            <p className={`line-clamp-2 text-white/70 ${big ? 'max-w-[34rem] text-[0.95rem] leading-relaxed' : 'text-[0.8125rem] leading-relaxed'}`}>
+            <p className={`line-clamp-2 text-white/85 ${big ? 'max-w-[34rem] text-[0.95rem] leading-relaxed' : 'text-[0.8125rem] leading-relaxed'}`}>
               {post.description}
             </p>
           )}
           {external ? null : wide ? (
             <>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-white/75">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-white/85">
                 <span className="inline-flex items-center gap-1"><Icon name="clock" size={12} />{t('{count} 分钟', { count: post.minutes })}</span>
                 <span>{t('{count} 字', { count: fmtWords(post.words) })}</span>
               </div>
@@ -66,13 +66,13 @@ export function PostPoster({ post, variant = 'tall', prefetch = true, priority }
             </>
           ) : (
             <>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-white/75">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums text-white/85">
                 <time dateTime={post.date}>{fmtDate(post.date)}</time>
                 <span>{post.minutes} min</span>
                 <span>{t('{count} 字', { count: fmtWords(post.words) })}</span>
               </div>
               {post.tags.length > 0 && (
-                <div className="flex flex-wrap gap-x-2 text-xs text-white/70 @md/stack:pr-36">
+                <div className="flex flex-wrap gap-x-2 text-xs text-white/85 @md/stack:pr-36">
                   {post.tags.slice(0, big ? 4 : 2).map((tag) => <span key={tag} className="min-w-0 truncate">#{tag}</span>)}
                 </div>
               )}

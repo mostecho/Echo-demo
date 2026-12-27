@@ -24,16 +24,25 @@ const loadScore = renderer(
 
 let widgetId = 0;
 const initialized = new WeakSet<Element>();
-const charts = new Map<HTMLElement, () => void>();
+const charts = new Map<HTMLElement, import('chart.js').Chart>();
+let chartTheme: MutationObserver | undefined;
+
+function syncChartTheme(Chart: typeof import('chart.js').Chart) {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  // Defaults keep per-chart color choices intact.
+  Chart.defaults.color = dark ? '#dddde4' : '#484952';
+  Chart.defaults.borderColor = dark ? 'rgba(255,255,255,0.14)' : 'rgba(25,25,35,0.12)';
+}
 
 document.addEventListener('astro:after-swap', () => {
   reveals?.disconnect();
   upcoming?.disconnect();
-  for (const [widget, dispose] of charts) {
+  for (const [widget, chart] of charts) {
     if (widget.isConnected) continue;
-    dispose();
+    chart.destroy();
     charts.delete(widget);
   }
+  if (!charts.size) chartTheme?.disconnect();
 });
 
 function initTabs(tabs: HTMLElement) {
@@ -110,11 +119,17 @@ async function renderWidget(widget: HTMLElement, button: HTMLButtonElement) {
       canvas.setAttribute('aria-label', widget.querySelector('figcaption')?.textContent || '图表');
       output.append(canvas);
       try {
+        syncChartTheme(Chart);
         const chart = new Chart(canvas, {
           ...config,
           options: { ...config.options, animation: false, responsive: true },
         });
-        charts.set(widget, () => chart.destroy());
+        charts.set(widget, chart);
+        chartTheme ??= new MutationObserver(() => {
+          syncChartTheme(Chart);
+          for (const rendered of charts.values()) rendered.update('none');
+        });
+        chartTheme.observe(document.documentElement, { attributeFilter: ['data-theme'] });
       } catch (error) {
         // Chart.js may register the canvas before validating scales and datasets.
         Chart.getChart(canvas)?.destroy();
@@ -124,7 +139,10 @@ async function renderWidget(widget: HTMLElement, button: HTMLButtonElement) {
       // Only engrave the score. The full entry also bundles audio, MIDI and editing.
       const { default: renderAbc } = await loadScore();
       if (!widget.isConnected) return;
-      const scores = renderAbc(output, source, { responsive: 'resize' });
+      const scores = renderAbc(output, source, {
+        responsive: 'resize',
+        staffwidth: Math.max(230, Math.min(720, output.clientWidth - 30)),
+      });
       if (!scores.some((score) => score.lines.length) || !output.querySelector('svg'))
         throw new Error('乐谱中没有可显示的音符');
     }

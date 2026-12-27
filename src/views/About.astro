@@ -1,5 +1,6 @@
 ---
 import { satteri } from '@astrojs/markdown-satteri';
+import { taskLabels } from '../../scripts/remark-article-widgets.mjs';
 import math from '../../scripts/remark-math-usage.mjs';
 import sitePaths from '../../scripts/remark-site-paths.mjs';
 import Career from '../components/Career.astro';
@@ -19,7 +20,7 @@ const cfg = pagesConfig.about;
 const renderer = cfg.story.trim() ? await satteri({
   features: { math: true },
   mdastPlugins: [sitePaths({ base: import.meta.env.BASE_URL })],
-  hastPlugins: [math()],
+  hastPlugins: [math(), taskLabels()],
 }).createRenderer({ syntaxHighlight: false }) : null;
 const rendered = await renderer?.render(cfg.story);
 const socials = profileSocial();

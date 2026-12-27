@@ -17,7 +17,20 @@ npm run config
 
 要复现浏览器测试，设置 `PLAYWRIGHT_MODULE` 指向本机 Playwright 的 `index.mjs`，用 `BROWSER_ENGINE` 选择 `chromium`（默认）、`firefox` 或 `webkit`，然后运行 `node scripts/check-encrypted-build.mjs`。可用 `BROWSER_EXECUTABLE` 指定本机 Edge 等 Chromium 系可执行文件。请为每个浏览器单独运行，避免临时文章相互影响。截图保存在 `output/playwright/`。Firefox 检查触控和窄视口，未模拟移动端 UA。
 
-在 GitHub Actions 手动运行 **Pull request checks** 会额外执行 Windows 上的 Chromium、Linux 上的 Firefox、macOS 上的 WebKit。Playwright 安装在 runner 的临时目录中。变更 Mermaid、Chart.js 或 ABCJS 版本时，请复核动态分块名称及 ABCJS 绘谱入口，确认普通流程图不会请求 ELK，显式使用 ELK 的示例能正常渲染。
+在 GitHub Actions 手动运行 **Pull request checks** 会额外执行 Windows 上的 Chromium、Linux 上的 Firefox、macOS 上的 WebKit。Playwright 安装在 runner 的临时目录中。变更 Mermaid、Chart.js 或 ABCJS 版本时，请确认普通和 ELK 流程图随正文生成，浏览器不请求布局引擎。检查图表与谱面滚动到附近后自动出现，并复测断网重试。
+
+### 移动端和桌面回归
+
+在演示站仓库设置好 `PLAYWRIGHT_MODULE`，构建后运行 `npm run preview`。另开一个终端，使用实际预览地址（包括部署子路径和末尾斜杠）执行以下命令。示例使用根路径。
+
+```bash
+node scripts/visual-check.mjs http://127.0.0.1:4321/ before
+# 修改代码，重新构建并重启预览
+node scripts/visual-check.mjs http://127.0.0.1:4321/ after before
+```
+
+工具遍历 `dist/` 的 HTML 文件，在 320、390、820 和 1360 像素宽的五组视口与配色下检查横向溢出、重复 ID、本地图片、控件名称和页面异常。首屏截图和问题列表保存在 `output/visual/`。对比时请保持浏览器、系统字体和示例数据一致。任一颜色通道相差超过 24 的像素占比高于 1% 时会报告变化，请人工复核。新页面没有基准图时也会提示。外部请求被拦截，播放器和评论服务的可用性需单独检查。
+
 
 涉及安装、依赖、示例或脚本时运行 `npm run test:release`。该命令需要 npm、tar 和系统 ZIP 工具，在临时目录逐文件对比独立 ZIP、安装器和 `npm run create` 的结果，构建空站，写入文章后测试升级与回退。请从干净的演示仓库打包。新增演示文章和图片只放在演示站。新加的配置文件若包含演示资料，在 `scripts/stage-theme.mjs` 里声明新站初始值，并补上验收断言。检查生成物里没有个人信息和演示素材。
 

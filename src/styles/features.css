@@ -53,6 +53,10 @@ html[data-aurora="off"] .aurora {
   transform: translateY(10px) scale(0.9);
   transition: opacity var(--dur) ease, transform var(--dur) var(--spring);
 }
+/* Keep the 44px hit target along the edge of a narrow reading column. */
+@media (width < 40rem) {
+  body:has([data-post-hero]) #fab { right: 0.125rem; }
+}
 .fab-btn.show {
   opacity: 1;
   pointer-events: auto;

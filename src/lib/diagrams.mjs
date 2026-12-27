@@ -16,7 +16,7 @@ mermaid.initialize({
 // The SVG stays in the article so encrypted posts have no public diagram assets.
 export default function diagrams() {
   return {
-    name: 'echo-diagrams-v1',
+    name: 'echo-diagrams-v2',
     element: {
       filter: ['div'],
       visit(node, ctx) {
@@ -40,6 +40,7 @@ async function renderDiagram(source, title) {
       type: 'element', tagName: 'img', children: [],
       properties: {
         className: ['aw-diagram'], alt: title, ...size, decoding: 'async',
+        ...(!/\b(?:theme|themeVariables|style|classDef|linkStyle|fill|stroke)\b/i.test(source) && { dataNeutral: '' }),
         src: 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64'),
       },
     };

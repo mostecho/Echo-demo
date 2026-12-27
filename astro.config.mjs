@@ -11,7 +11,7 @@ import { postRouteErrors, scanPosts } from './scripts/content-ids.mjs';
 import sitePaths from './scripts/remark-site-paths.mjs';
 import diagrams from './src/lib/diagrams.mjs';
 import math from './scripts/remark-math-usage.mjs';
-import articleWidgets from './scripts/remark-article-widgets.mjs';
+import articleWidgets, { taskLabels } from './scripts/remark-article-widgets.mjs';
 import { buildSearchIndex } from './scripts/search-index.mjs';
 
 const cfgText = readFileSync(new URL('./src/config.ts', import.meta.url), 'utf8');
@@ -47,7 +47,7 @@ export default defineConfig({
     processor: satteri({
       features: { directive: true, math: true },
       mdastPlugins: [sitePaths({ base: site.base }), articleWidgets({ base: site.base })],
-      hastPlugins: [math(), diagrams()],
+      hastPlugins: [math(), diagrams(), taskLabels()],
     }),
     shikiConfig: {
       themes: { light: 'vitesse-light', dark: 'vitesse-dark' },

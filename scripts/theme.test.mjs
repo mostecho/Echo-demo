@@ -15,7 +15,7 @@ import { satteri } from '@astrojs/markdown-satteri';
 import { mdxToJs } from 'satteri';
 import math from './remark-math-usage.mjs';
 import diagrams from '../src/lib/diagrams.mjs';
-import articleWidgets, { chartConfig } from './remark-article-widgets.mjs';
+import articleWidgets, { chartConfig, taskLabels } from './remark-article-widgets.mjs';
 import { resolveSite } from './site-settings.mjs';
 import { postRouteErrors, scanPosts } from './content-ids.mjs';
 import sitePaths from './remark-site-paths.mjs';
@@ -361,7 +361,7 @@ function widgetRenderer(options) {
   return satteri({
     features: { directive: true },
     mdastPlugins: [articleWidgets(options)],
-    hastPlugins: [diagrams()],
+    hastPlugins: [diagrams(), taskLabels()],
   }).createRenderer({ syntaxHighlight: false });
 }
 
@@ -490,6 +490,12 @@ test('a broken diagram retains its source without blocking the article', async (
   assert.match(code, /<code>not-a-diagram/);
   assert.match(code, /<p>After/);
   assert.ok(warn.mock.callCount());
+});
+
+test('Markdown task checkboxes expose their text as an accessible name', async () => {
+  const { code } = await (await widgetRenderer()).render('- [x] **检查**标题\n- [ ] 预览');
+  assert.match(code, /<input[^>]*aria-label="检查标题"/);
+  assert.match(code, /<input[^>]*aria-label="预览"/);
 });
 
 test('chart presets require a valid chart type and at least one dataset', () => {
