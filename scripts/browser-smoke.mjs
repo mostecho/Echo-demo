@@ -145,10 +145,12 @@ try {
         '.aw-timenode',
         '.aw-gallery figcaption',
         '.aw-media video[controls][preload="none"]',
-        '.aw-media audio[controls][preload="none"]',
+        '.aw-media-source[aria-label]',
+        '.aw-media audio[preload="metadata"]',
       ])
         assert.ok(await page.locator(selector).isVisible(), selector);
-      assert.equal(await page.locator('[data-aw-embed] iframe').count(), 0);
+      assert.equal(await page.locator('[data-aw-embed] iframe[loading=lazy]').count(), 2);
+      assert.equal(await page.locator('[data-aw-play]').count(), 0);
       const bubble = page.locator('.aw-bubble');
       const tip = page.getByRole('tooltip', { name: 'More' });
       await bubble.hover();
@@ -230,15 +232,11 @@ try {
       if (extension === 'md')
         await page.screenshot({ path: 'output/playwright/article-widgets.png', fullPage: true });
       const embed = page.locator('[data-aw-embed*="youtube"]');
-      assert.equal(await embed.locator('iframe').count(), 0);
-      await embed.locator('[data-aw-play]').click();
       assert.match(
         await embed.locator('iframe').getAttribute('src'),
         /^https:\/\/www.youtube-nocookie.com\/embed\//,
       );
       const bilibili = page.locator('[data-aw-embed*="bilibili"]');
-      assert.equal(await bilibili.locator('iframe').count(), 0);
-      await bilibili.locator('[data-aw-play]').click();
       assert.match(
         await bilibili.locator('iframe').getAttribute('src'),
         /^https:\/\/player\.bilibili\.com\//,
@@ -290,10 +288,17 @@ try {
     await staticPage.route('https://**/*', (route) => route.abort());
     await staticPage.goto(`${address}/posts/${fixture}/widgets-md/`);
     assert.equal(await staticPage.locator('[data-aw-run]:visible').count(), 0);
+    assert.ok(await staticPage.locator('.aw-media audio[controls]').isVisible());
+    assert.equal(await staticPage.locator('.aw-toggle:visible').count(), 0);
+    assert.equal(await staticPage.locator('.aw-embed iframe').count(), 2);
     assert.equal(await staticPage.locator('.aw-tab-panel:visible').count(), 4);
     await staticPage.locator('.aw-source summary').first().click();
     assert.ok(await staticPage.locator('[data-aw-source]').first().isVisible());
     await staticPage.close();
+    await page.goto(address + '/moments/', { waitUntil: 'networkidle' });
+    const frame = page.locator('.moment-video iframe[src*="BV14m421u7RQ"]').first();
+    assert.equal(await frame.getAttribute('loading'), 'lazy');
+    assert.match(await frame.getAttribute('src'), /autoplay=0/);
   }
   const mobile = await browser.newPage({
     viewport: { width: 375, height: 820 },

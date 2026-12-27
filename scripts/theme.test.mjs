@@ -386,7 +386,9 @@ test('article widgets preserve Markdown, root-mounted URLs and safe fallbacks', 
   assert.match(code, /href="https:\/\/github.com\/withastro\/astro"/);
   assert.match(code, /href="https:\/\/forge.example.com\/team\/sample"/);
   assert.match(code, /data-aw-embed="https:\/\/www.youtube-nocookie.com\/embed\//);
-  assert.doesNotMatch(code, /<iframe|javascript:/);
+  assert.equal(code.match(/<iframe/g)?.length, 1);
+  assert.match(code, /<iframe[^>]+youtube-nocookie[^>]+loading="lazy"[^>]+allowfullscreen/);
+  assert.doesNotMatch(code, /data-aw-play|javascript:/);
   assert.match(code, /视频编号无效/);
   assert.match(code, /Keep this paragraph/);
   assert.match(code, /<code>::link/);
@@ -624,4 +626,21 @@ test('ordinary colons do not load widgets or disappear from nested Markdown', as
   assert.match(code, /href="\/blog\/about\/".*More/);
   assert.match(code, /href="\/blog\/posts\/".*Notes.*Visit/);
   assert.match(code, /<code>::chat\[Example\]\{me\}<\/code>/);
+});
+
+test('media renders an accessible original link, safe embedded players and native controls without scripts', async () => {
+  const renderer = await widgetRenderer({ base: '/blog/' });
+  const { code } = await renderer.render([
+    '::audio[Record]{src="/record.wav"}',
+    '::video[Movie]{src="/watch.webm" poster="/image.webp"}',
+    '::bvideo[Talk]{id="BV14m421u7RQ"}',
+    '::bilibili[Invalid]{id="not-a-video"}',
+  ].join('\n\n'));
+  assert.match(code, /<audio src="\/blog\/record.wav" controls preload="metadata"/);
+  assert.match(code, /<video src="\/blog\/watch.webm" controls preload="none"[^>]*poster="\/blog\/image.webp"/);
+  assert.match(code, /<div class="aw-audio-controls" hidden/);
+  assert.match(code, /aria-label="打开媒体文件"[^>]*><svg/);
+  assert.match(code, /<iframe[^>]*autoplay=0[^>]*loading="lazy"/);
+  assert.equal(code.match(/<iframe/g)?.length, 1);
+  assert.match(code, /视频编号无效/);
 });

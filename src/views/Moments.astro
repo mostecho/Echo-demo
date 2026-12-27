@@ -11,10 +11,9 @@ import MomentMusic from '../components/MomentMusic.astro';
 import { activeComment, authorConfig, pagesConfig } from '../config';
 import { fmtDate } from '../lib/format';
 import { getMoments, ymd } from '../lib/posts';
-import { bilibiliPoster } from '../lib/bilibili';
 
 const moments = await getMoments();
-const items = await Promise.all(moments.map(async (m) => ({ m, poster: m.data.poster ?? (m.data.bilibili ? await bilibiliPoster(m.data.bilibili) : undefined), ...await render(m) })));
+const items = await Promise.all(moments.map(async (m) => ({ m, ...await render(m) })));
 
 // 回复由评论系统提供；评论没配好时不显示回复按钮
 const replySettings = pagesConfig.moments.replies;
@@ -30,7 +29,7 @@ const hm = (d: Date) => d.toISOString().slice(11, 16);
 <div data-moments data-ctx={ctx} data-count-replies={replySettings.count ? '1' : '0'}>
   {!items.length && <p class="glass p-10 text-center text-fg-2"><Localized text="还没有说说" /></p>}
   <ol data-columns={columns} class="grid grid-cols-1 items-start gap-4">
-    {items.map(({ m, poster, Content }, i) => {
+    {items.map(({ m, Content }, i) => {
       const d = m.data;
       const video = d.bilibili && embed('bilibili', d.bilibili.trim());
       return (
@@ -59,11 +58,12 @@ const hm = (d: Date) => d.toISOString().slice(11, 16);
             </div>
           )}
           {d.bilibili && (video ? (
-              <figure class="moment-video mt-4" data-aw-embed={video.src}>
-                <button type="button" data-aw-play hidden aria-label="播放视频" data-i18n-label="播放视频">
-                  {poster && <img data-video-poster src={poster.startsWith('/') ? sitePath(poster) : poster} loading="lazy" decoding="async" alt="视频封面" />}
-                  <span><Icon name="play" size={24} /></span>
-                </button>
+              <figure class="moment-video mt-4">
+                <div class="moment-frame">
+                  {d.poster && <img data-video-poster src={sitePath(d.poster)} loading="lazy" decoding="async" alt="" />}
+                  <iframe src={video.src} title="播放视频" data-i18n-title="播放视频" loading="lazy"
+                    allow="fullscreen; picture-in-picture; encrypted-media" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                </div>
                 <figcaption><a href={video.href} target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs text-fg-2 hover:text-accent">
                   <Localized text="在哔哩哔哩观看" /><Icon name="arrowUpRight" size={14} />
                 </a></figcaption>
@@ -280,20 +280,13 @@ const hm = (d: Date) => d.toISOString().slice(11, 16);
 </script>
 
 <style>
-  .moment-video button, .moment-video :global(iframe) {
-    position: relative; width: 100%; aspect-ratio: 16/9; border: none; border-radius: .9rem; overflow: hidden;
-    background: radial-gradient(circle at 20% 30%, var(--accent-soft), transparent 65%), linear-gradient(125deg, var(--bg-2), var(--accent-soft));
+  .moment-frame {
+    position: relative; width: 100%; aspect-ratio: 16/9; border-radius: 1rem; overflow: hidden;
+    background: linear-gradient(125deg, var(--bg-2), var(--accent-soft));
+    box-shadow: 0 0 0 1px var(--color-line);
   }
-  .moment-video button:not([hidden]) { display: grid; place-items: center; }
-  .moment-video button[hidden]:first-child { display: grid !important; visibility: hidden; }
-  .moment-video button::before {
-    content: ''; position: absolute; width: 80%; aspect-ratio: 1; border-radius: 50%;
-    background: repeating-radial-gradient(circle, var(--accent) 0 1px, transparent 1px 14px); opacity: .12;
-  }
-  .moment-video img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .moment-video button > span { position: relative; display: grid; place-items: center; width: 3.35rem; height: 3.35rem; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: var(--shadow); }
-  .moment-video button:hover > span { background: var(--color-fg); color: var(--bg); }
-  .moment-video figcaption { text-align: right; margin-top: .3rem; }
+  .moment-frame :is(img, iframe) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: none; }
+  .moment-video figcaption { text-align: right; margin-top: .45rem; }
   @media (min-width: 48rem) {
     ol[data-packed] { grid-auto-flow: dense; grid-auto-rows: 4px; row-gap: 0; }
     ol[data-packed] > li { grid-row-end: span var(--rows); }

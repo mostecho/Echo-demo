@@ -186,7 +186,7 @@ const moment = join('src', 'content', 'moments', id + '.md');
 mkdirSync(dir);
 try {
   mkdirSync(join('src', 'content', 'moments'), { recursive: true });
-  writeFileSync(moment, '---\ndate: 2026-01-01\n---\n\n:label[Moment fixture]{type="tip"}\n');
+  writeFileSync(moment, '---\ndate: 2026-01-01\nbilibili: BV14m421u7RQ\n---\n\n:label[Moment fixture]{type="tip"}\n');
   writeFileSync(join(dir, 'encrypted.md'), `---\ntitle: Encrypted fixture\ndate: 2026-01-01\nlang: en-US\npinned: true\nsticky: 1000000\nencrypted: true\npassword: ${password}\ndescription: ${summary}\n---\n\n## ${body}\n\nAn inline formula $x=1$.\n`);
   writeFileSync(join(dir, 'hidden.md'), `---\ntitle: Hidden fixture\ndate: 2026-01-01\nslug: ${hidden}/nested\nabbrlink: 42\nhidden: true # comment\n---\n\nHidden fixture body\n`);
   writeFileSync(join(dir, 'draft.md'), `---\ntitle: Draft fixture\ndate: 2026-01-01\nslug: ${draft}\ndraft: true\n---\n\nDraft fixture body\n`);
@@ -204,6 +204,8 @@ try {
   run('scripts/check-output.mjs');
   const read = (file) => readFileSync(join(dist, file), 'utf8');
   const momentPage = read('moments/index.html');
+  assert.match(momentPage, /<iframe[^>]+player\.bilibili\.com[^>]+BV14m421u7RQ[^>]+autoplay=0[^>]+loading="lazy"/);
+  assert.doesNotMatch(momentPage, /data-aw-play/);
   assert.ok(momentPage.includes('data-aw-styles') && momentPage.includes('class="aw-label"'));
   const article = read(`posts/${id}/encrypted/index.html`);
   const schemas = [...article.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)]
@@ -214,6 +216,7 @@ try {
   }
   assert.match(article, /data-enc=/);
   assert.match(article, /data-aw-styles/);
+  assert.doesNotMatch(article, /<iframe[^>]*player\.bilibili|<iframe[^>]*youtube-nocookie/);
   assert.doesNotMatch(article, /<figure[^>]*data-aw-render=|Fixture diagram/);
   assert.doesNotMatch(read(`posts/${hidden}/nested/index.html`), /data-aw-styles|\.aw-generated/);
   assert.match(article, /<html lang="en-US"/);
@@ -278,7 +281,8 @@ try {
     assert.match(html, /<figure[^>]*data-aw-render="chart"/);
     assert.match(html, /<figure[^>]*data-aw-render="abc"/);
     assert.match(html, /src="\/notebook\/favicon.svg"/);
-    assert.doesNotMatch(html, /<iframe/);
+    assert.equal(html.match(/<iframe[^>]+loading="lazy"/g)?.length, 2);
+    assert.doesNotMatch(html, /data-aw-play/);
     assert.match(html, /<figure[^>]*data-aw-render="mermaid"/);
     assert.match(html, /data-aw-source[^>]*><pre/);
     assert.match(html, /href="\/notebook\/about\/"/);

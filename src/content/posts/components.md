@@ -350,7 +350,7 @@ sticky: 10
 
 ### 本地录音与短片
 
-下面的四个音符和短片可以直接播放。控件由浏览器提供，文件按需读取。换成自己的素材时，建议保留播放器下方的原文件链接，方便设备不支持该格式的读者。
+试试播放这段录音，拖动进度条回到开头，再看看短片里的四个音符。右上角的小箭头可以单独打开原文件。
 
 ::audio[用四个音符记下清晨]{src="/demo/morning.wav"}
 
@@ -368,13 +368,13 @@ sticky: 10
 
 ### 平台视频
 
-B 站填 BV 号，YouTube 填视频 ID。这里用了两个平台的示例编号，发布前换成你的视频。只在点击“加载视频”后才嵌入播放器。
+想试着搭一个自己的博客？这两段视频分别演示了怎样新建 Astro 项目、Astro 怎么工作。滚动到附近就能看到播放器，点击播放才会开始。右上角的小箭头可以跳到原站。
 
 :::videos[平台播放器]
 
-::bilibili[B 站示例]{id="BV1GJ411x7h7"}
+::bilibili[用 Astro 新建博客]{id="BV14m421u7RQ"}
 
-::youtube[YouTube 示例]{id="dQw4w9WgXcQ"}
+::youtube[100 秒认识 Astro]{id="dsTXcSeAZq8"}
 
 :::
 
@@ -383,9 +383,9 @@ B 站填 BV 号，YouTube 填视频 ID。这里用了两个平台的示例编号
 ```markdown
 :::videos[平台播放器]
 
-::bilibili[B 站示例]{id="BV1GJ411x7h7"}
+::bilibili[用 Astro 新建博客]{id="BV14m421u7RQ"}
 
-::youtube[YouTube 示例]{id="dQw4w9WgXcQ"}
+::youtube[100 秒认识 Astro]{id="dsTXcSeAZq8"}
 
 :::
 ```

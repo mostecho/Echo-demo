@@ -88,7 +88,7 @@ const moments = defineCollection({
     music: z.union([z.string(), z.object({ name: z.string(), artist: z.string().optional(), url: z.string(), cover: z.string().optional() })]).optional(),
     /** B 站视频的 BV 号，嵌入播放器 */
     bilibili: z.string().optional(),
-    /** 视频封面，留空自动使用 B 站原视频封面，获取失败时使用主题渐变 */
+    /** 播放器加载前的可选占位图，留空使用主题渐变 */
     poster: z.string().optional(),
     link: z.string().optional(),
     location: z.string().optional(),

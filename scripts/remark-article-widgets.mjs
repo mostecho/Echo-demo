@@ -65,6 +65,12 @@ const paths = {
   branch: 'M6 3v12m0 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm3 3a9 9 0 0 0 9-9m0 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   external: 'M6 18 18 6M7 6h11v11',
+  waveform: 'M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4',
+  video: 'M3 6h12v12H3zM15 10l6-3v10l-6-3',
+  play: 'M7 4.5v15l12-7.5Z',
+  pause: 'M8 5v14M16 5v14',
+  speaker: 'M3 9h4l5-4v14l-5-4H3ZM16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12',
+  muted: 'M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5',
 };
 
 function icon(name) {
@@ -72,6 +78,37 @@ function icon(name) {
     viewBox: '0 0 24 24', width: 20, height: 20, fill: 'none', stroke: 'currentColor',
     strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', ariaHidden: 'true',
   }, [element('path', { d: paths[name] })]);
+}
+
+function mediaCaption(title, href, label, symbol) {
+  return element('figcaption', {}, [
+    icon(symbol),
+    element('span', {}, [text(title)]),
+    element('a', {
+      href, className: 'aw-media-source', target: '_blank', rel: 'noopener',
+      title: label, ariaLabel: label, dataI18nLabel: label, dataI18nTitle: label,
+    }, [icon('external')]),
+  ]);
+}
+
+function audioControls() {
+  const button = (name, label, first, second) => element('button', {
+    className: name, type: 'button', ariaLabel: label, dataI18nLabel: label,
+  }, [icon(first), icon(second)]);
+  const slider = (name, label, value) => element('input', {
+    className: name, type: 'range', min: 0, max: 1, step: name === 'aw-seek' ? 0.001 : 0.05, value,
+    ariaLabel: label, dataI18nLabel: label,
+  });
+  return element('div', { className: 'aw-audio-controls', hidden: true }, [
+    button('aw-toggle', '播放音频', 'play', 'pause'),
+    element('div', { className: 'aw-scrub' }, [
+      slider('aw-seek', '播放进度', 0),
+      element('span', { className: 'aw-elapsed' }, [text('0:00')]),
+      element('span', { className: 'aw-duration' }, [text('–:––')]),
+    ]),
+    button('aw-mute', '切换静音', 'speaker', 'muted'),
+    slider('aw-volume', '音量', 1),
+  ]);
 }
 
 // Use a single native link for the entire hit area, including the image and description.
@@ -211,22 +248,25 @@ function renderDirective(node, base, visit) {
     else wrap(node, 'span', {}, [image || error(label || '图片地址无效')]);
   } else if (['video', 'audio'].includes(name) && !isInline) {
     const src = safeUrl(attrs.src, base);
-    wrap(node, 'figure', { className: 'aw-media' }, src ? [
-      ...(title ? [element('figcaption', {}, [text(title)])] : []),
+    const audio = name === 'audio';
+    const heading = title || (audio ? '音频' : '视频');
+    wrap(node, 'figure', { className: 'aw-media aw-' + name }, src ? [
+      mediaCaption(heading, src, '打开媒体文件', audio ? 'waveform' : 'video'),
       element(name, {
-        src, controls: true, preload: 'none',
-        ...(name === 'video' ? { playsInline: true, poster: safeUrl(attrs.poster, base) } : {}),
-        ariaLabel: title || (name === 'video' ? '视频' : '音频'),
+        src, controls: true, preload: audio ? 'metadata' : 'none', ariaLabel: heading,
+        ...(!audio ? { playsInline: true, poster: safeUrl(attrs.poster, base) } : {}),
       }),
-      element('a', { href: src, className: 'aw-media-source' }, [text('打开媒体文件')]),
+      ...(audio ? [audioControls()] : []),
     ] : [error('媒体地址无效')]);
   } else if (['youtube', 'bilibili', 'bvideo'].includes(name) && !isInline) {
     const media = embed(name, attrs.id ?? '');
     const provider = name === 'youtube' ? 'YouTube' : '哔哩哔哩';
     wrap(node, 'figure', { className: 'aw-media aw-embed', dataAwEmbed: media?.src }, media ? [
-      element('figcaption', {}, [text(title || provider)]),
-      element('button', { type: 'button', dataAwPlay: '', hidden: true }, [text('加载视频')]),
-      element('a', { href: media.href, className: 'aw-media-source' }, [text(`在 ${provider} 观看`)]),
+      mediaCaption(title || provider, media.href, '在' + provider + '观看', 'video'),
+      element('iframe', {
+        src: media.src, title: title || provider, loading: 'lazy', allowFullScreen: true,
+        allow: 'fullscreen; picture-in-picture; encrypted-media', referrerPolicy: 'strict-origin-when-cross-origin',
+      }),
     ] : [error('视频编号无效')]);
   } else if (name === 'checkbox' || name === 'radio') {
     wrap(node, 'label', { className: name === 'radio' ? 'aw-radio' : 'aw-checkbox' }, [
@@ -301,7 +341,7 @@ export default function articleWidgets({ base = '/' } = {}) {
 
   return {
     // Include the deployment path and transform version in Astro's Markdown cache key.
-    name: `echo-widgets-v7:${base}`,
+    name: `echo-widgets-v8:${base}`,
     textDirective: transform, leafDirective: transform, containerDirective: transform, code: transform,
   };
 }

@@ -1,3 +1,4 @@
+import { initInlineAudio } from './inline-audio';
 import { chartConfig } from '../../scripts/remark-article-widgets.mjs';
 
 // Browsers cache rejected module imports. Only a later click should request the alternate URL.
@@ -146,17 +147,6 @@ async function renderWidget(widget: HTMLElement, button: HTMLButtonElement) {
   }
 }
 
-function loadEmbed(widget: HTMLElement, button: HTMLButtonElement) {
-  const frame = document.createElement('iframe');
-  frame.src = widget.dataset.awEmbed!;
-  frame.title = widget.querySelector('figcaption')?.textContent || '视频';
-  frame.allow = 'fullscreen; picture-in-picture; encrypted-media';
-  frame.allowFullscreen = true;
-  frame.referrerPolicy = 'strict-origin-when-cross-origin';
-  button.before(frame);
-  button.hidden = true;
-}
-
 // Upgrade the native title only where the browser can keep the explanation
 // outside clipped cards and close it on Escape or a tap elsewhere.
 function initBubble(trigger: HTMLElement) {
@@ -223,9 +213,10 @@ function initTypeit(sentence: HTMLElement) {
 }
 
 export function initArticleWidgets(scope: ParentNode) {
-  scope.querySelectorAll<HTMLElement>('[data-aw-tabs], [data-aw-render], [data-aw-embed], .aw-bubble, .aw-typeit').forEach((widget) => {
+  scope.querySelectorAll<HTMLElement>('[data-aw-tabs], [data-aw-render], .aw-audio, .aw-bubble, .aw-typeit').forEach((widget) => {
     if (initialized.has(widget)) return;
     initialized.add(widget);
+    if (widget.matches('.aw-audio')) return initInlineAudio(widget);
     if (widget.matches('.aw-bubble')) return initBubble(widget);
     if (widget.matches('.aw-typeit')) return initTypeit(widget);
     if (widget.hasAttribute('data-aw-tabs')) return initTabs(widget);
@@ -233,11 +224,6 @@ export function initArticleWidgets(scope: ParentNode) {
     if (run) {
       run.hidden = false;
       run.addEventListener('click', () => void renderWidget(widget, run));
-    }
-    const play = widget.querySelector<HTMLButtonElement>(':scope > [data-aw-play]');
-    if (play) {
-      play.hidden = false;
-      play.addEventListener('click', () => loadEmbed(widget, play), { once: true });
     }
   });
 }
