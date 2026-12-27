@@ -118,10 +118,10 @@ export const authorConfig = {
   techStack: ['Astro', 'CSS', '摄影'],
   /** 所在地，可供自定义组件使用。例：'中国，重庆' */
   location: '',
-  /** 座右铭，关于页姓名下方显示 */
+  /** 座右铭，关于页和文章作者卡共用 */
   motto: '写代码，也记下路上的风景。',
   /**
-   * 社交链接：显示在首页个人卡片和关于页；rail: true 的还会出现在左侧导航栏底部。
+   * 社交链接显示在首页和关于页，文章作者卡使用前三个可见链接。rail: true 也显示在导航栏。
    * 例：{ name: '个人主页', href: 'https://example.com/', icon: 'globe', rail: true }
    * 链接可使用任意平台的网址、mailto: 或 tel:，图标从 IconKey 选择，留空时用链接图标。
    * 图标可选值见上面的 IconKey。

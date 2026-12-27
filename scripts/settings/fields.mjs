@@ -19,7 +19,7 @@ group('站点与作者', '作者资料', main, 'authorConfig', [
   ['avatar', '作者头像', 'image', '首页、关于页和文章侧栏共用。导航未单设图标时也会使用。'],
   ['bio', '个人简介', 'long', '首页和文章侧栏共用。关于页可另写简介。'],
   ['techStack', '个人标签', 'list', '每行一个，按顺序显示。清空可隐藏。'],
-  ['motto', '关于页座右铭', 'text', '留空时使用站点副标题。'],
+  ['motto', '作者座右铭', 'text', '关于页和文章作者卡共用。留空时使用站点副标题。'],
 ]);
 group('外观与配色', '博客默认外观', main, 'themeConfig', [
   ['accentHue', '主题色相', 'hue', '拖动滑杆或点选色板。读者保存的个人色相优先。', 0, 360],
@@ -41,7 +41,7 @@ group('导航与社交', '导航栏', main, 'navConfig', [
   ['tools.theme', '明暗切换按钮', 'switch', '控制导航按钮，不改变默认明暗。'],
 ]);
 group('导航与社交', '社交账号', main, 'authorConfig', [
-  ['social', '社交链接', 'social', '用于首页和关于页。可单独决定是否同时显示在导航栏。'],
+  ['social', '社交链接', 'social', '首页和关于页使用全部可见链接，文章作者卡使用前三个。可单独设置导航栏入口。'],
 ]);
 group('公告与工具', '顶部公告', main, 'announcementConfig', [
   ['enable', '显示站点公告', 'switch', '沉浸式图库中自动隐藏。'],
@@ -219,7 +219,6 @@ const choices = {
 };
 // Each dependency refers to the real switch or limit. Never clear a child value.
 const dependencies = {
-  'aboutConfig.enable': ['authorConfig.motto'],
   'displayConfig.enable': ['displayConfig.accentHue', 'displayConfig.language'],
   'announcementConfig.enable': [
     'announcementConfig.text',
