@@ -150,14 +150,15 @@ function refresh() {
 
 function render() {
   const term = $('#filter').value.trim().toLowerCase();
-  const visible = state.fields.filter((f) =>
-    term
-      ? [f.section, f.card, f.label, f.id, f.hint, f.file].join(' ').toLowerCase().includes(term)
-      : f.section === section,
-  );
+  const words = term.split(/\s+/);
+  const visible = state.fields.filter((f) => {
+    if (!term) return f.section === section;
+    const haystack = [f.section, f.card, f.label, f.id, f.hint, f.file].join(' ').toLowerCase();
+    return words.every(word => haystack.includes(word));
+  });
   $('h1').textContent = term ? '搜索结果' : section;
   $('#total').textContent = visible.length + ' 项设置';
-  $('#subtitle-section').textContent = term ? '按名称、说明或配置键查找。' : notes[section];
+  $('#subtitle-section').textContent = term ? '可用空格组合关键词，例如「关于 经历」。' : notes[section];
   const active = $('nav [aria-current=true]');
   const mark = $('.nav-mark');
   const before = active ? mark.getBoundingClientRect() : null;
@@ -182,7 +183,7 @@ function render() {
     }
   } else $('nav').append(mark);
   $('#rows').replaceChildren();
-  if (!visible.length) $('#rows').append(make('p', '没有匹配的设置，试试“头像”“侧栏”或配置字段名。'));
+  if (!visible.length) $('#rows').append(make('p', '没有匹配的设置，试试「头像」「侧栏」或更少的关键词。'));
   const cards = new Map();
   for (const f of visible) {
     const key = f.section + '/' + f.card;
@@ -294,15 +295,20 @@ window.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
     if (!$('#review').disabled) review(false);
+  } else if (e.key === 'Escape' && e.target === $('#filter') && e.target.value) {
+    e.preventDefault();
+    e.target.value = '';
+    render();
+    window.scrollTo(0, 0);
   } else if (
-    e.key === '/' &&
-    !e.ctrlKey &&
-    !e.metaKey &&
-    !e.altKey &&
-    !e.target.matches('input,textarea,select')
+    !e.altKey && (
+      ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') ||
+      (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.target.matches('input,textarea,select'))
+    )
   ) {
     e.preventDefault();
     $('#filter').focus();
+    $('#filter').select();
   }
 });
 let careerTools;

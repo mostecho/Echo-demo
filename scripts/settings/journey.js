@@ -113,8 +113,16 @@ function journeyPreview(items, group, refs) {
     for (const entry of [...chart.phases, ...chart.above, ...chart.below]) {
       const item = items[entry.index];
       if (!item.color) refs.get(item).querySelector('input[type=color]').value = entry.color;
-      const label = make('span', entry.title || '新经历');
+      const label = make('button', entry.title || '新经历');
+      label.type = 'button';
+      label.title = '编辑经历 · ' + entry.period;
       label.style.setProperty('--dot', entry.color);
+      label.onclick = () => {
+        const row = refs.get(item);
+        row.open = true;
+        row.querySelector('.link-text input').focus({ preventScroll: true });
+        row.scrollIntoView({ block: 'center' });
+      };
       legend.append(label);
     }
     canvas.append(legend);

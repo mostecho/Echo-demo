@@ -19,20 +19,20 @@
     "scripts/remark-site-paths.mjs": "c62e7f9ef9d1c8837d1f26cb2847e3530bf816c8808b84643890dc2d626046fa",
     "scripts/search-index.mjs": "95c286ce005db00dd2914e873931d2b6a9d1d458e33b3bf5467e08b86c3e1795",
     "scripts/settings/controls.js": "0978bb02b809dd1a0786037711d4add211d438488dabdc200bae001d5e698247",
-    "scripts/settings/fields.mjs": "3d40b9866315ba9abfa3a3e4309312dbdc1cd42569888aa872ce22f5abadc981",
+    "scripts/settings/fields.mjs": "6e9ff07c7a5ac41647e1ddad663bc2724196dcb90032a4b4aeb9f1857b3b733b",
     "scripts/settings/form.js": "201ce837126fba601b1a723d6fb0cc912472188aae11cff057b4818d79cfc740",
     "scripts/settings/images.mjs": "5991a162cdeaf261f2bd23eb79f654d2912da37200be408b3bd58fbdf3af348f",
-    "scripts/settings/index.html": "17db6717e49f961f0c7e5d901cac3c98835a02f7ba7b084c4d4a96216faf029d",
-    "scripts/settings/journey.js": "0cea50538d71be9d9183eb0252501ed9fc357802d3fa435e8c42f3b5171e1803",
+    "scripts/settings/index.html": "c2768a07b1508371b8dd770931536fe2c09ec33c4eca2e8d2e7c2c13df9d1882",
+    "scripts/settings/journey.js": "9afb2753e2b51d91bad4a14da69ad10df52dd2e95bf3e93d7efcb530d720d268",
     "scripts/settings/links.mjs": "2682eababdbf2bcb43902be2487eb542d1709a8c9c28d35f71490fafba59d60c",
     "scripts/settings/model.mjs": "6971f2f0ef3a78d810459153ce4ebbf2d0a19b17a7e33c33209dfe7733b1e715",
     "scripts/settings/model.test.mjs": "c8a0046d8ee99dad8335ea9675d3faa163d05444a88b3228709a7c76df900aa9",
-    "scripts/settings/panel.js": "3a4018e5f6487532e1544ab1b3c0eb62ebc0a00d88bc45c55d1d0e5d6ccd128c",
+    "scripts/settings/panel.js": "8d2e494110d3b457a7c5b567d65ac648cd362a7b13af722a05128ae4937e014f",
     "scripts/settings/responsive.css": "929112f9879481f9a23dfdd81e578d1a0c2e20c9f672f8c4e6fe0e26008b12ab",
     "scripts/settings/review.css": "beac44fdf5bf4ec9075a06c3a378fa987b138bd93641a8d7b6e513be72634d44",
     "scripts/settings/review.js": "2527c421e2de7d7877ab3f4e7185baaa4644f6e82bcf723f81f29b12ee53aeba",
     "scripts/settings/server.mjs": "a10b855b6ec488b790ce79084bcf3caf8f3bcf6d4268105220831147bd4054e9",
-    "scripts/settings/style.css": "486b4f1b93ccc14bf71d14759cc77d656021f776a7fa49b55eb9388f3d9462fe",
+    "scripts/settings/style.css": "81528e8fb483454de5b22de4a0865ba217d8d030bca573f200ee076541ce16c4",
     "scripts/settings/symbols.mjs": "466fb4486f7e6936569b131c102b4268b785efd5218c85b9918ee0022a911ae8",
     "scripts/setup.mjs": "15b140a3a00eb3215641430cfb12f25c3bdb83e775a72b8b996184356ff9f6c7",
     "scripts/site-settings.mjs": "e0865076e12192d5faebf9a24210b486adde57607cb94321038e2db2eabd982e",
@@ -219,5 +219,5 @@
       "node": ">=22.23.4"
     }
   },
-  "checksum": "9b9a98722ea015b88185d4eaddd1f23c0f64b5a76a70680bd2766e9d36bc6a89"
+  "checksum": "1df56e739477e80864205f1ecfd28d2e9c2e6b902c1ee03d788cdb159c4e2b6d"
 }
