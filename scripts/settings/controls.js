@@ -208,7 +208,12 @@ function linksControl(f, items, icons, changed) {
       const body = make('div', null, 'link-form');
       function edit(key, text, kind = 'text') {
         const field = make('label', null, 'link-' + kind);
-        const control = make(kind === 'icon' ? 'select' : 'input');
+        const control = make(kind === 'icon' || kind === 'track' ? 'select' : 'input');
+        if (kind === 'track') {
+          control.add(new Option('主轴', ''));
+          control.add(new Option('主轴上方', 'above'));
+          control.add(new Option('主轴下方', 'below'));
+        }
         if (kind === 'icon') {
           if (type !== 'menu') control.add(new Option('默认图标', ''));
           for (const icon of icons) control.add(new Option(icon, icon));
@@ -218,11 +223,12 @@ function linksControl(f, items, icons, changed) {
           control.checked = key === 'enable' ? item.enable !== false : !!item.rail;
         } else {
           control.value = item[key] || '';
+          if (key === 'period') control.placeholder = '2020 – 至今';
           if (key === 'href') control.placeholder = '/about/ 或 https://…';
         }
         control.oninput = () => {
           if (kind === 'switch') item[key] = control.checked;
-          else if (kind === 'icon' && !control.value) delete item[key];
+          else if ((kind === 'icon' || kind === 'track') && !control.value) delete item[key];
           else item[key] = control.value;
           if (kind === 'icon') symbol.replaceChildren(glyph(item.icon));
           if (key === titleKey) {
@@ -242,6 +248,7 @@ function linksControl(f, items, icons, changed) {
       edit(titleKey, journey ? '标题' : '名称');
       if (journey) {
         edit('period', '时间');
+        edit('track', '时间轴位置', 'track');
         edit('detail', '说明（可选）');
       }
       edit('icon', '图标', 'icon');
@@ -281,7 +288,7 @@ function linksControl(f, items, icons, changed) {
       };
       actions.append(b);
     }
-    add('添加' + label, () => journey ? { title: '', period: '', icon: 'flag' } : { [titleKey]: '', href: '', icon: 'link' });
+    add('添加' + label, () => journey ? { title: '', period: '' } : { [titleKey]: '', href: '', icon: 'link' });
     if (type === 'menu') add('添加分组', () => ({ label: '', icon: 'layers', children: [] }));
     group.append(rows, actions);
     return group;

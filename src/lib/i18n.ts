@@ -233,6 +233,8 @@ const messages = {
   '兴趣': ['興趣', 'Interests'],
   '了解人格类型': ['瞭解人格類型', 'Explore this type'],
   '人格类型': ['人格類型', 'Personality'],
+  '生涯': ['生涯', 'Career'],
+  '现在': ['現在', 'Now'],
   '我的经历': ['我的經歷', 'My journey'],
   '喜欢的番剧': ['喜歡的番劇', 'Favorite anime'],
   '查看番剧': ['查看番劇', 'View series'],

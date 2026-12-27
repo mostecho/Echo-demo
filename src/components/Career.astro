@@ -1,0 +1,111 @@
+---
+import { Icon } from './react/Icon';
+import Localized from './Localized.astro';
+import type { careerLayout } from '../lib/career';
+import { sitePath } from '../lib/paths';
+
+interface Props {
+  chart: NonNullable<ReturnType<typeof careerLayout>>;
+  title?: string;
+}
+const { chart, title } = Astro.props;
+const { phases, above, below, ticks, minWidth } = chart;
+const rows = [above, phases, below].filter(row => row.length);
+---
+
+<div class="career">
+  <p class="eyebrow"><Localized text="生涯" /></p>
+  <h2 class="display-heading">{title || <Localized text="我的经历" />}</h2>
+  <ul class="legend">
+    {phases.map(item => <li style={{ '--ink': item.color }}>
+      {item.title}{item.detail && <>，{item.detail}</>}
+    </li>)}
+  </ul>
+  <div class="viewport">
+    <div class="chart" style={{ minWidth: minWidth + 'em' }}>
+      {rows.map(row => <ol class:list={['track', row[0].track || 'main']}>
+        {row.map((item, index) => {
+          const href = /^(?:\/(?!\/)|https?:\/\/)/i.test(item.href ?? '') ? sitePath(item.href) : undefined;
+          const Tag = href ? 'a' : 'span';
+          const caption = [item.period, item.title, item.detail].filter(Boolean).join(' · ');
+          return <li class:list={{ connected: item.joinsNext }} style={{
+            '--x': item.x + '%', '--w': item.width + '%', '--ink': item.color,
+            '--left': item.left + '%', '--space': item.space + '%',
+            '--offset': (item.x - item.left) * 100 / item.space + '%',
+          }}>
+            <Tag href={href} role={!href ? 'img' : undefined} title={caption} aria-label={caption}>
+              <span class="bar"></span>
+              <span class="caption">
+                <span class="name">
+                  {item.icon ? <Icon name={item.icon} size={18} strokeWidth={2} /> :
+                    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+                      <path d={row === phases && index === 0
+                        ? 'M1 9l11-5 11 5-11 5L1 9Zm5 3v5q6 4 12 0v-5m4-2v6'
+                        : 'M3 21h18M5 21V5l11-3v19m0-13h4v13M9 8h3m-3 4h3m-3 4h3'} />
+                    </svg>}
+                  <span>{item.title}</span>
+                </span>
+              </span>
+            </Tag>
+          </li>;
+        })}
+        {row === phases && ticks.map(tick => <li class="tick" aria-hidden="true" style={{ left: tick.x + '%' }}>
+          {/^(现在|至今|now|present)$/i.test(tick.label) ? <Localized text="现在" /> : tick.label}
+        </li>)}
+      </ol>)}
+    </div>
+  </div>
+</div>
+
+<style>
+  .career { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+  .eyebrow { color: var(--color-fg-2); font-size: 0.9rem; font-weight: 550; }
+  h2 { margin-top: 0.32rem; font-size: clamp(1.85rem, 7cqi, 2.8rem); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+  .legend { display: grid; gap: 0.4rem; margin-block: 1.1rem 1.5rem; color: var(--color-fg-2); font-size: 0.97rem; }
+  .legend li { display: flex; align-items: baseline; gap: 0.55em; overflow-wrap: anywhere; }
+  .legend li::before { content: ''; width: 0.88em; height: 0.88em; flex: none; border-radius: 50%; background: var(--ink); }
+  .viewport { margin-top: auto; overflow-x: auto; scrollbar-width: thin; font-size: clamp(0.8rem, 3.5cqi, 1.15rem); }
+  .chart { --gutter: 1.45em; margin-inline: var(--gutter); padding-block: 0.25em 0.35em; }
+  .track { position: relative; height: 4em; --bar: 1.65em; }
+  .main { height: 3.7em; --bar: 1.85em; }
+  .main:last-child { margin-bottom: 3em; }
+  .main::before {
+    content: ''; position: absolute; inset: auto calc(-1 * var(--gutter)) calc(var(--bar) / 2 - 0.1em); height: 0.2em;
+    background: var(--color-line);
+  }
+  .below { margin-top: 0.65em; height: 3.7em; }
+  .bar, .caption { position: absolute; }
+  .bar {
+    bottom: 0; left: min(var(--x), 100% - 1.32em); width: max(1.32em, var(--w)); height: var(--bar);
+    background: var(--ink); border-radius: 999px;
+    box-shadow: 0 0.25em 0.55em color-mix(in srgb, var(--ink) 19%, transparent);
+  }
+  .main .connected .bar { width: calc(var(--w) + var(--bar) / 2); }
+  .caption {
+    left: var(--left); width: var(--space); bottom: calc(var(--bar) + 0.5em);
+    display: flex; align-items: center; color: color-mix(in oklab, var(--ink) 76%, var(--color-fg));
+  }
+  .caption::before { content: ''; flex: 0 1 var(--offset); }
+  .name { display: flex; gap: 0.26em; flex: none; align-items: center; max-width: 100%; font-weight: 650; line-height: 1.3; }
+  .name > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .name :global(svg) { width: 1.12em; height: 1.12em; flex: none; }
+  .above { margin-bottom: 0.35em; }
+  .above .bar { bottom: 0.25em; }
+  .above .caption { bottom: calc(var(--bar) + 0.72em); }
+  .below .bar { bottom: auto; top: 0; }
+  .below .caption { bottom: auto; top: calc(var(--bar) + 0.55em); }
+  .tick {
+    position: absolute; top: calc(100% + 1.1em); transform: translateX(-50%);
+    color: var(--color-fg-2); font: 500 0.81em/1.4 var(--font-mono); white-space: nowrap;
+  }
+  .tick::before {
+    content: ''; position: absolute; height: 0.95em; width: 0.15em; background: var(--color-line);
+    bottom: calc(100% + 0.15em); left: 50%; border-radius: 99px;
+  }
+  a:is(:hover, :focus-visible) .name { text-decoration: underline; text-underline-offset: 0.2em; }
+  a:focus-visible .bar { outline: 2px solid var(--color-fg); outline-offset: 3px; }
+  @container (width < 24rem) {
+    .legend { font-size: 0.86rem; }
+    .chart { --gutter: 1.35em; }
+  }
+</style>

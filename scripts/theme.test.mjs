@@ -20,6 +20,7 @@ import { postRouteErrors, scanPosts } from './content-ids.mjs';
 import sitePaths from './remark-site-paths.mjs';
 import { commentProblems, commentSettings } from '../src/lib/comment-settings.mjs';
 import { optimizeImages } from './optimize-images.mjs';
+import { careerLayout } from '../src/lib/career.ts';
 import { resolvePersonality } from '../src/lib/personality.ts';
 import { fitAlgoliaRecord } from './search-index.mjs';
 
@@ -575,4 +576,24 @@ test('setup leaves overrides alone and a stale config write preserves an outside
   assert.throws(() => replaceConfig(dir, new Map([[file, 'earlier']]), next), /其他地方修改/);
   assert.equal(readFileSync(join(dir, file), 'utf8'), original);
   assert.deepEqual(readdirSync(join(dir, 'src')), ['config.ts']);
+});
+
+test('career ranges use months, preserve gaps and fall back for free-form or conflicting entries', () => {
+  const now = new Date('2026-01-02T00:00:00Z');
+  const phases = [
+    { title: 'Work', period: '2022 – 至今' },
+    { title: 'School', period: '2018-01 - 2022-01' },
+    { title: 'Summer', period: '2020.07 – 2021.01', track: 'above' },
+    { title: 'Photo', period: '2019.06', track: 'below' },
+  ];
+  const chart = careerLayout(phases, now);
+  assert.deepEqual(chart.ticks.map(tick => tick.x), [0, 50, 100]);
+  assert.equal(chart.phases[0].joinsNext, true);
+  assert.equal(chart.above[0].width, 6.25);
+  assert.equal(chart.below[0].width, 0);
+  assert.equal(phases[0].title, 'Work');
+  assert.equal(careerLayout([]), undefined);
+  for (const period of ['去年夏天', '2021.13', '2025 – 2022', '2019 – 2021']) {
+    assert.equal(careerLayout([...phases, { period, title: 'Other' }], now), undefined);
+  }
 });

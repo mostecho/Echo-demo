@@ -5,7 +5,7 @@ function describe(f, v) {
   if (f.type === 'hue' && v != null) return v + '°';
   if (f.type === 'size' && v != null) return v + ' rem · 约 ' + Math.round(v * 16) + ' px';
   if (f.type === 'journey') {
-    return v.map((item) => [item.period, item.title, item.detail, item.icon, item.href].filter(Boolean).join(' · ')).join('\n') || '（空）';
+    return v.map((item) => [item.period, { above: '主轴上方', below: '主轴下方' }[item.track] || '主轴', item.title, item.detail, item.icon, item.href].filter(Boolean).join(' · ')).join('\n') || '（空）';
   }
   if (['menu', 'social'].includes(f.type)) {
     const name = (item) =>

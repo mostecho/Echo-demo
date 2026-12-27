@@ -4,7 +4,7 @@ const shapes = {
   menu: ['label', 'icon', 'href', 'enable', 'children'],
   child: ['label', 'icon', 'href'],
   social: ['name', 'icon', 'href', 'rail'],
-  journey: ['title', 'period', 'detail', 'icon', 'href'],
+  journey: ['title', 'period', 'track', 'detail', 'icon', 'href'],
 };
 
 // No evaluation of author code. Unknown keys, spreads and dynamic values stay read-only.
@@ -52,6 +52,7 @@ export function checkLinks(list, type, icons, reject) {
     if (type === 'journey') {
       if (typeof item.title !== 'string' || !item.title.trim()) reject('请填写经历标题。');
       if (typeof item.period !== 'string' || !item.period.trim()) reject('请填写经历时间。');
+      if ('track' in item && !['above', 'below'].includes(item.track)) reject('请选择有效的时间轴位置。');
       if ('detail' in item && typeof item.detail !== 'string') reject('说明需要文本。');
       if ('icon' in item && !icons.includes(item.icon)) reject('请选择有效图标。');
       if ('href' in item && item.href !== '' && !validLink(item.href)) reject('请填写站内路径或完整网址。');

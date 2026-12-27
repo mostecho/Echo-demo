@@ -2,6 +2,8 @@
 import { satteri } from '@astrojs/markdown-satteri';
 import math from '../../scripts/remark-math-usage.mjs';
 import sitePaths from '../../scripts/remark-site-paths.mjs';
+import Career from '../components/Career.astro';
+import { careerLayout } from '../lib/career';
 import Comments from '../components/Comments.astro';
 import Localized from '../components/Localized.astro';
 import MathStyles from '../components/MathStyles.astro';
@@ -23,6 +25,7 @@ const rendered = await renderer?.render(cfg.story);
 const socials = profileSocial();
 const personality = resolvePersonality(cfg.personality);
 const { experiences = [], cards = [], anime = [], games = [] } = cfg;
+const career = careerLayout(experiences);
 const milestone = cfg.milestone;
 const start = Date.parse(milestone?.start ?? '');
 const end = Date.parse(milestone?.end ?? '');
@@ -91,6 +94,7 @@ const progress = Math.floor(elapsed * 10) / 10;
       </a>}
     </section>}
     {experiences.length > 0 && <section class="experience" data-reveal>
+      {career ? <Career chart={career} title={cfg.experienceTitle?.trim()} /> : <>
       <h2>{cfg.experienceTitle?.trim() || <Localized text="我的经历" />}</h2>
       <ol class="journey-track">
         {experiences.map(item => {
@@ -111,6 +115,7 @@ const progress = Math.floor(elapsed * 10) / 10;
           </li>;
         })}
       </ol>
+      </>}
     </section>}
   </div>}
 
