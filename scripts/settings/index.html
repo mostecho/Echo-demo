@@ -146,11 +146,14 @@
     <dialog id="images" aria-labelledby="images-title">
       <div class="heading">
         <h2 id="images-title">选择本地图片</h2>
-        <button id="close-images">关闭</button>
+        <div>
+          <button id="refresh-images">刷新列表</button>
+          <button id="close-images">关闭</button>
+        </div>
       </div>
       <input id="query" type="search" placeholder="输入文件名筛选" aria-label="筛选图片" />
-      <p>显示 public 目录的图片，同一张图库照片优先显示小图。新图片放好后刷新面板即可选择。</p>
-      <div id="pictures"></div>
+      <p>public/ · 支持 JPG、PNG、WebP、AVIF 和 GIF。</p>
+      <div id="pictures" aria-live="polite"></div>
     </dialog>
     <dialog id="icons" aria-labelledby="icon-title">
       <div class="heading">

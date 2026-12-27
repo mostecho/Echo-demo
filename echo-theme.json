@@ -1,9 +1,9 @@
 {
   "format": 1,
-  "version": "0.1.16",
+  "version": "0.1.17",
   "files": {
     "astro.config.mjs": "8df9357fd24e6d800747122cab4ffef4473a76ad6bb995a12887a4e5129f47dd",
-    "package-lock.json": "8a5c5df50d7078834819daa1ac335ad583d5fc911500ee72819725bd7fb7d4a4",
+    "package-lock.json": "c5c1707eb3fcb572d3a2a647de7127b0f60dc30275b91d86cda5e80ba48b26cc",
     "scripts/browser-smoke.mjs": "f58ce526cee8303b9dca3a5a232a53a7ff8bc37bf93ac2dec90a91605c284830",
     "scripts/build.mjs": "e6efe77c9e2dc9ee825b75faff25f2c1e21fe6bc58e85a7abb681ef9ddf47239",
     "scripts/check-encrypted-build.mjs": "da08e2784e38792b65e4eb812156a4564954349c7dfcc0b7147f3fa3c20df20b",
@@ -20,21 +20,21 @@
     "scripts/search-index.mjs": "95c286ce005db00dd2914e873931d2b6a9d1d458e33b3bf5467e08b86c3e1795",
     "scripts/settings/controls.js": "0978bb02b809dd1a0786037711d4add211d438488dabdc200bae001d5e698247",
     "scripts/settings/fields.mjs": "6e9ff07c7a5ac41647e1ddad663bc2724196dcb90032a4b4aeb9f1857b3b733b",
-    "scripts/settings/form.js": "201ce837126fba601b1a723d6fb0cc912472188aae11cff057b4818d79cfc740",
+    "scripts/settings/form.js": "13eaa32ff6291316afcaf4884ded07869bdfc3fcdf88f6babe629e1fb2d2eca3",
     "scripts/settings/images.mjs": "5991a162cdeaf261f2bd23eb79f654d2912da37200be408b3bd58fbdf3af348f",
-    "scripts/settings/index.html": "c2768a07b1508371b8dd770931536fe2c09ec33c4eca2e8d2e7c2c13df9d1882",
+    "scripts/settings/index.html": "7140baeef9b9153fa3f49475853b6d2ca116c80c67699dedd80670e8cbbcd5ed",
     "scripts/settings/journey.js": "9afb2753e2b51d91bad4a14da69ad10df52dd2e95bf3e93d7efcb530d720d268",
     "scripts/settings/links.mjs": "2682eababdbf2bcb43902be2487eb542d1709a8c9c28d35f71490fafba59d60c",
     "scripts/settings/model.mjs": "6971f2f0ef3a78d810459153ce4ebbf2d0a19b17a7e33c33209dfe7733b1e715",
     "scripts/settings/model.test.mjs": "c8a0046d8ee99dad8335ea9675d3faa163d05444a88b3228709a7c76df900aa9",
-    "scripts/settings/panel.js": "8d2e494110d3b457a7c5b567d65ac648cd362a7b13af722a05128ae4937e014f",
+    "scripts/settings/panel.js": "a940d6f95b2359020ffbd9fd3b8427d950f4f8aaa07f0b9092a7a1a1eda3c635",
     "scripts/settings/responsive.css": "929112f9879481f9a23dfdd81e578d1a0c2e20c9f672f8c4e6fe0e26008b12ab",
     "scripts/settings/review.css": "beac44fdf5bf4ec9075a06c3a378fa987b138bd93641a8d7b6e513be72634d44",
     "scripts/settings/review.js": "2527c421e2de7d7877ab3f4e7185baaa4644f6e82bcf723f81f29b12ee53aeba",
-    "scripts/settings/server.mjs": "a10b855b6ec488b790ce79084bcf3caf8f3bcf6d4268105220831147bd4054e9",
-    "scripts/settings/style.css": "81528e8fb483454de5b22de4a0865ba217d8d030bca573f200ee076541ce16c4",
+    "scripts/settings/server.mjs": "c336558367c47a7c30e3ba24b56678bd20fbddffbd1bc29ed90b7e60da328607",
+    "scripts/settings/style.css": "d452d13491d9a9f8574e694bd4faa9971f18483b591085d47ad65d6c5a074dd0",
     "scripts/settings/symbols.mjs": "466fb4486f7e6936569b131c102b4268b785efd5218c85b9918ee0022a911ae8",
-    "scripts/setup.mjs": "15b140a3a00eb3215641430cfb12f25c3bdb83e775a72b8b996184356ff9f6c7",
+    "scripts/setup.mjs": "d1eea07503156abcb301c77d5860dae90659ad5a8f4831d02d04a88f813cb18e",
     "scripts/site-settings.mjs": "e0865076e12192d5faebf9a24210b486adde57607cb94321038e2db2eabd982e",
     "scripts/staged-build.mjs": "07d53a3b9548fc7b0facc9570d23b25849db705ac7ef79d8302c92b0c9860ad9",
     "scripts/sync-algolia.mjs": "730950a412d6e5dd15ec4ce581259dd8aa9b05dfcbbdfbc9c307445be4ed674b",
@@ -219,5 +219,5 @@
       "node": ">=22.23.4"
     }
   },
-  "checksum": "08db62b36797aa109c64a23d780783ca808ac2d6c7e2dfe68dc97a3a4724763b"
+  "checksum": "20e6d6c6ca52bf910e81c5a1dd2ef2e5f721f42ebd0807cd7f472d6db2f6dc80"
 }

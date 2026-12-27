@@ -39,6 +39,9 @@ try {
     execFileSync(process.execPath, [join('scripts', file)], { stdio: 'inherit' });
   }
   const { name, version } = JSON.parse(readFileSync('packages/create-astro-echo/package.json', 'utf8'));
+  assert.equal(version, JSON.parse(readFileSync('package.json')).version);
+  for (const file of ['README.md', 'packages/create-astro-echo/README.md'])
+    assert.ok(readFileSync(file, 'utf8').includes('create-astro-echo.tgz?v=' + version + '"'), file);
   const archives = ['echo-theme.zip', name + '-' + version + '.tgz'];
   const [zip, tar] = archives.map((file) => join(output, file));
   if (process.platform === 'win32') execFileSync('tar', ['-xf', zip, '-C', work]);
@@ -66,6 +69,8 @@ try {
     });
   assert.notEqual(init(['--pm', 'other']).status, 0);
   assert.notEqual(init(['a', 'b']).status, 0);
+  for (const args of [['--title', ' '], ['--name', ''], ['--hue', '361'], ['--hue', 'NaN']])
+    assert.notEqual(init(args).status, 0);
   assert.deepEqual(readdirSync(empty), []);
   const current = init([], 'pnpm/11');
   assert.equal(current.status, 0, current.stderr);
@@ -78,6 +83,19 @@ try {
   assert.match(explicit.stdout, /npm install/);
   assert.match(explicit.stdout, /npm run new-post -- hello/);
   assert.deepEqual(contents(join(empty, 'with spaces')), contents(site));
+  const profile = ['--title', '清晨 "雾"', '--name', "O'Neil", '--bio', '写作与摄影', '--hue', '0'];
+  const personalized = init(['personal', ...profile]);
+  assert.equal(personalized.status, 0, personalized.stderr);
+  const configPath = 'src/config.ts';
+  const configured = readFileSync(join(empty, 'personal', configPath), 'utf8');
+  assert.ok(configured.includes(`env('PUBLIC_BLOG_TITLE', ${JSON.stringify(profile[1])})`));
+  assert.ok(configured.includes(`name: "${profile[3]}"`));
+  assert.ok(configured.includes('bio: "写作与摄影"'));
+  assert.ok(configured.includes('accentHue: 0,'));
+  assert.ok(configured.includes('since: "' + new Date().toLocaleDateString('sv-SE') + '"'));
+  const fromSource = join(work, 'personal-source');
+  run(['run', 'create', '--', fromSource, '--no-install', ...profile]);
+  assert.equal(readFileSync(join(fromSource, configPath), 'utf8'), configured);
   const files = contents(unpacked);
   assert.deepEqual(contents(site), files, 'ZIP 和安装器生成的文件不一致');
   for (const file of files) assert.equal(sha256(join(site, file)), sha256(join(unpacked, file)), file);

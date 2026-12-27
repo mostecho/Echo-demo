@@ -79,8 +79,8 @@ const notice = (message) => {
   $('#notice').textContent = message;
 };
 
-async function api(body) {
-  const response = await fetch('/settings', {
+async function api(body, path = '/settings') {
+  const response = await fetch(path, {
     method: body ? 'POST' : 'GET',
     headers: {
       'Content-Type': 'application/json',
@@ -274,7 +274,7 @@ $('#confirm').onclick = async () => {
     });
     init(data);
     $('#review-dialog').close();
-    notice(undoing ? '已恢复上一次保存前的配置。' : '已保存到本地。可运行 npm run verify 检查构建。');
+    notice(undoing ? '已恢复上一次保存前的配置。' : '已保存到本地。');
     window.scrollTo(0, 0);
   } catch (e) {
     if (e.issues?.length) showIssues($('#error'), e.issues, '未保存，请核对以下设置');

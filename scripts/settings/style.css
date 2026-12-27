@@ -638,6 +638,11 @@ ins {
   overflow: auto;
   padding: 4px;
 }
+#pictures > p {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding-block: 1rem;
+}
 #pictures button {
   padding: 5px;
   text-align: left;

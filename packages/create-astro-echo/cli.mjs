@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { cpSync, lstatSync, mkdirSync, readdirSync } from 'node:fs';
+import { cpSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -33,7 +33,31 @@ function installDependencies(target, pm) {
   }
 }
 
-async function createProject(directory, pm, install) {
+function initialValues({ title, name, bio, hue }) {
+  for (const [key, value] of Object.entries({ title, name })) {
+    if (value !== undefined && !value.trim()) throw Error('--' + key + ' 不能为空。');
+  }
+  if (hue !== undefined && (!/^\d{1,3}$/.test(hue) || Number(hue) > 360))
+    throw Error('--hue 必须是 0 到 360 的整数。');
+  const today = new Date();
+  return {
+    title: title?.trim(), name: name?.trim(), bio: bio?.trim(),
+    hue: hue === undefined ? undefined : Number(hue) % 360,
+    since: today.toLocaleDateString('sv-SE'), year: today.getFullYear(),
+  };
+}
+
+function configure(target, fields, values) {
+  const file = join(target, 'src/config.ts');
+  let source = readFileSync(file, 'utf8');
+  for (const [key, start, end] of fields) {
+    if (values[key] === undefined) continue;
+    source = source.slice(0, start) + JSON.stringify(values[key]) + source.slice(end);
+  }
+  writeFileSync(file, source);
+}
+
+async function createProject(directory, pm, install, values) {
   if (!['npm', 'pnpm'].includes(pm)) throw new Error('--pm 仅支持 npm 或 pnpm。');
   if (!directory.trim()) throw new Error('目标目录不能为空字符串。');
   const [major, minor, patch] = process.versions.node.split('.').map(Number);
@@ -47,7 +71,9 @@ async function createProject(directory, pm, install) {
     throw new Error(`目标必须为空目录：${target}`);
   }
 
+  let fields;
   if (packaged) {
+    fields = JSON.parse(readFileSync(new URL('./package.json', import.meta.url))).initialFields;
     mkdirSync(target, { recursive: true });
     for (const file of readdirSync(template)) {
       if (pm === 'pnpm' && file === 'lockfile.json') continue;
@@ -62,20 +88,21 @@ async function createProject(directory, pm, install) {
     if (!lstatSync(new URL('../../node_modules/typescript', import.meta.url), { throwIfNoEntry: false })) {
       throw new Error('请先在 Echo-demo 目录运行 npm install，再执行 npm run create。');
     }
-    const { stageTheme } = await import('../../scripts/stage-theme.mjs');
+    const { stageTheme, initialFields } = await import('../../scripts/stage-theme.mjs');
     stageTheme(target, pm);
+    fields = initialFields(target);
   }
+  configure(target, fields, values);
   console.log(`Echo 博客已创建：${target}`);
 
   if (install) installDependencies(target, pm);
-  console.log('新站不含演示文章、说说和示例图片。');
   if (target !== process.cwd()) console.log('  cd ' + JSON.stringify(directory));
   if (!install) console.log('  ' + pm + ' install');
   const run = pm + ' run ';
-  console.log('  ' + run + 'config # 可选，在另一个终端打开配置面板');
-  console.log('  ' + run + 'new-post ' + (pm === 'npm' ? '-- ' : '') + 'hello --title "我的第一篇文章"');
-  console.log('  ' + run + 'dev    # 打开终端显示的预览地址');
-  console.log('建站与迁移教程：https://mostecho.github.io/Echo-docs/');
+  console.log('  ' + run + 'dev');
+  console.log('\n配置面板  ' + run + 'config');
+  console.log('新建文章  ' + run + 'new-post ' + (pm === 'npm' ? '-- ' : '') + 'hello');
+  console.log('配置参考  https://mostecho.github.io/Echo-docs/getting-started/first-blog/');
 }
 
 try {
@@ -84,20 +111,25 @@ try {
     options: {
       help: { type: 'boolean', short: 'h' },
       pm: { type: 'string', default: defaultManager },
+      title: { type: 'string' },
+      name: { type: 'string' },
+      bio: { type: 'string' },
+      hue: { type: 'string' },
       'no-install': { type: 'boolean' },
     },
   });
   if (values.help) {
     const command = packaged ? 'create-astro-echo' : 'npm run create --';
     console.log('用法：' + command + ' init [目录] [--pm npm|pnpm] [--no-install]');
-    console.log('init 省略目录时使用当前空目录。也可沿用 ' + command + ' 目录。');
+    console.log('配置：[--title 站点名] [--name 作者] [--bio 简介] [--hue 0-360]');
+    console.log('省略目录时使用当前空目录。');
     console.log('默认跟随启动命令选择 npm 或 pnpm。--no-install 仅生成文件。');
   } else {
     const init = positionals[0] === 'init';
     if (init) positionals.shift();
     if (positionals.length > 1) throw new Error('请只填写一个目标目录。');
     const fallback = init ? '.' : packaged ? 'astro-echo' : '../my-blog';
-    await createProject(positionals[0] ?? fallback, values.pm, !values['no-install']);
+    await createProject(positionals[0] ?? fallback, values.pm, !values['no-install'], initialValues(values));
   }
 } catch (error) {
   console.error(error.message);

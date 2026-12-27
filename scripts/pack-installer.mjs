@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
-import { stageTheme } from './stage-theme.mjs';
+import { initialFields, stageTheme } from './stage-theme.mjs';
 
 const npmCli = process.env.npm_execpath;
 if (!npmCli || basename(npmCli) !== 'npm-cli.js') {
@@ -22,6 +22,7 @@ try {
   const manifest = join(temporary, 'package.json');
   const pkg = JSON.parse(readFileSync(manifest, 'utf8'));
   delete pkg.private;
+  pkg.initialFields = initialFields(template);
   writeFileSync(manifest, JSON.stringify(pkg, null, 2) + '\n');
   // npm pack filters these names even when they belong to a scaffold.
   renameSync(join(template, '.gitignore'), join(template, 'gitignore.txt'));

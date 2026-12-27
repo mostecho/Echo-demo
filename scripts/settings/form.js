@@ -1,4 +1,4 @@
-/* global $, fieldIndex, goToField, linksControl, make, notice, palette, refresh, state, thumbnail, values */
+/* global $, api, fieldIndex, goToField, linksControl, make, notice, palette, refresh, state, thumbnail, values */
 /* exported row, updateRelation */
 'use strict';
 // Field renderers. Editing a dependent setting never changes its parent.
@@ -35,12 +35,31 @@ function pickImage(input) {
       };
       pictures.push(b);
     });
-    $('#pictures').replaceChildren(...(pictures.length ? pictures : [make('p', '未找到图片')]));
+    const empty = term ? '没有匹配的图片' : '将图片放入 public/，然后刷新列表。';
+    $('#pictures').replaceChildren(...(pictures.length ? pictures : [make('p', empty)]));
   }
+  const reload = $('#refresh-images');
+  const controller = new AbortController();
+  dialog.onclose = () => controller.abort();
+  reload.onclick = async () => {
+    reload.disabled = true;
+    try {
+      const data = await api(undefined, '/images');
+      if (controller.signal.aborted) return;
+      state.images = data.images;
+      show();
+      refresh();
+    } catch (error) {
+      if (!controller.signal.aborted) $('#pictures').replaceChildren(make('p', error.message));
+    } finally {
+      if (!controller.signal.aborted) reload.disabled = false;
+    }
+  };
   query.oninput = show;
   show();
   dialog.showModal();
   query.focus();
+  reload.onclick();
 }
 
 function postPicker(f) {
@@ -164,7 +183,7 @@ function row(f) {
       notice('');
       refresh();
     };
-    if (f.type === 'image' && state.images.length) {
+    if (f.type === 'image') {
       const picker = make('div', null, 'picker');
       const browse = make('button', '选择本地图片');
       browse.onclick = () => pickImage(input);

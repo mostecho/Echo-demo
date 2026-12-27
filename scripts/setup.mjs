@@ -87,14 +87,12 @@ try {
     edits.push({ start: node.getStart(source), end: node.end, value: String(Math.round(Number(hue)) % 360) });
   }
 
-  const social = configValue(source, 'authorConfig', 'social');
   if (values['clear-social']) {
+    const social = configValue(source, 'authorConfig', 'social');
     if (!social || !ts.isArrayLiteralExpression(social)) {
       throw new Error('社交链接使用了自定义表达式，请在配置面板或源码中手动调整。');
     }
     edits.push({ start: social.getStart(source), end: social.end, value: '[]' });
-  } else if (social && (!ts.isArrayLiteralExpression(social) || social.elements.length)) {
-    console.log('已保留原站社交链接。发布前请运行 npm run config 核对账号和邮箱，并检查文章、关于页、工具、友链与图库。');
   }
 
   let updated = src;

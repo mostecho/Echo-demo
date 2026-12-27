@@ -60,8 +60,13 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'image/webp' });
       return res.end(buffer);
     }
-    if (req.url !== '/settings') return send(404, {});
+    if (req.url !== '/settings' && req.url !== '/images') return send(404, {});
     if (req.headers['x-echo-session'] !== token) return send(403, { error: '配置服务已经重启，请刷新。' });
+    if (req.url === '/images') {
+      if (req.method !== 'GET') return send(405, {});
+      images = publicPictures(process.cwd());
+      return send(200, { images: images.paths });
+    }
     if (req.method === 'GET') {
       images = publicPictures(process.cwd());
       const data = app.read();

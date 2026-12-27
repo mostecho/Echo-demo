@@ -1,11 +1,11 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { configValue, parse } from './config-source.mjs';
 import { createManifest, json, maintainerCommands, manifestName, read } from './upgrade/manifest.mjs';
 
 // All three ways to create a site share the same defaults. Change literal values in
 // the copy so comments, type annotations and environment overrides remain editable.
-const today = new Date().toISOString().slice(0, 10);
+const today = new Date().toLocaleDateString('sv-SE');
 const starter = {
   'src/config.ts': {
     siteConfig: { since: today, subtitle: '记录生活，分享所学。', description: '我的个人博客' },
@@ -129,4 +129,23 @@ export function stageTheme(destination, pm = 'npm') {
       .replace(/<!-- github-template -->[\s\S]*?<!-- \/github-template -->\s*/, '')
       .replace(/<!-- maintainer -->[\s\S]*?<!-- \/maintainer -->\s*/, ''),
   );
+}
+
+// Resolve literals once when building the installer. Its --no-install path must
+// work without TypeScript, and changing a title must preserve env() overrides.
+export function initialFields(root) {
+  const file = join(root, 'src/config.ts');
+  const source = parse(file, readFileSync(file, 'utf8'));
+  const fields = {
+    title: configValue(source, 'siteConfig', 'title')?.arguments?.[1],
+    name: configValue(source, 'authorConfig', 'name'),
+    bio: configValue(source, 'authorConfig', 'bio'),
+    hue: configValue(source, 'themeConfig', 'accentHue'),
+    since: configValue(source, 'siteConfig', 'since'),
+    year: configValue(source, 'footerConfig', 'startYear'),
+  };
+  return Object.entries(fields).map(([key, node]) => {
+    if (!node) throw Error('无法初始化 ' + key);
+    return [key, node.getStart(source), node.end];
+  }).sort((a, b) => b[1] - a[1]);
 }
