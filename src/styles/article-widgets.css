@@ -2,6 +2,7 @@
 .prose-blog {
   --aw-line: rgb(var(--fg-rgb) / 0.085);
   --aw-paper: var(--glass);
+  --aw-surface: linear-gradient(135deg, var(--glass-hover), transparent 75%), var(--aw-paper);
   --aw-tint: color-mix(in srgb, var(--accent) 8%, transparent);
   --aw-ink: color-mix(in oklab, var(--accent) 66%, var(--color-fg));
   --aw-shadow: inset 0 1px var(--glass-hi), 0 2px 5px rgb(0 0 0 / 0.035), 0 8px 20px rgb(0 0 0 / 0.04);
@@ -9,9 +10,10 @@
   :where(.aw-note, .aw-fold, .aw-tabs, .aw-chatbox, .aw-card, .aw-link-card, .aw-media, .aw-generated, .aw-series, .aw-friends) {
     margin-block: 1.35rem;
     padding: 1.1rem 1.25rem;
-    border: 1px solid var(--aw-line);
-    border-radius: 1.3rem;
-    background: var(--aw-paper);
+    border: 1px solid var(--glass-border);
+    border-radius: 1.35rem;
+    background: var(--aw-surface);
+    box-shadow: var(--aw-shadow);
     overflow-wrap: anywhere;
     line-height: 1.8;
   }
@@ -30,9 +32,10 @@
   [data-align="center"] { text-align: center; }
   [data-align="end"] { text-align: end; }
   .aw-note {
-    background: color-mix(in srgb, var(--aw-tone) 7%, var(--aw-paper));
-    border-color: color-mix(in srgb, var(--aw-tone) 13%, transparent);
-    box-shadow: inset 0 1px var(--glass-hi);
+    --wash: color-mix(in oklab, var(--aw-tone) 11%, transparent);
+    background: radial-gradient(ellipse at 8% 0%, var(--wash), transparent 85%), var(--aw-surface);
+    border-color: color-mix(in srgb, var(--aw-tone) 10%, var(--glass-border));
+    box-shadow: inset 0 1px var(--glass-hi), 0 4px 14px rgb(0 0 0 / 0.028);
   }
   .aw-note > .aw-title, .aw-chatbox > .aw-title {
     display: flex;
@@ -45,11 +48,12 @@
   .aw-text { color: var(--aw-tone); }
   .aw-fold {
     padding: 0;
-    background: rgb(var(--fg-rgb) / 0.032);
-    border-color: transparent;
-    border-radius: 1.05rem;
+    background: color-mix(in srgb, var(--glass) 50%, transparent);
+    border-color: var(--aw-line);
+    box-shadow: inset 0 1px var(--glass-hi);
+    border-radius: 1.1rem;
   }
-  .aw-fold[open] { background: var(--aw-paper); border-color: var(--aw-line); }
+  .aw-fold[open] { background: var(--aw-surface); box-shadow: var(--aw-shadow); }
   :where(.aw-fold, .aw-source) > summary {
     display: flex;
     align-items: center;
@@ -123,16 +127,16 @@
   .aw-cta > a > svg { flex: none; width: 1.1rem; height: 1.1rem; }
 
   /* A card has a single anchor, so the cover, copy and arrow share one destination. */
-  .aw-link-card { display: block; padding: 0; border: 0; background: none; }
+  .aw-link-card { display: block; padding: 0; border: 0; background: none; box-shadow: none; }
   .aw-link-card > a:not(.anchor) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: clamp(0.7rem, 2vw, 1.1rem);
     padding: 0.95rem 1.1rem;
-    background: var(--aw-paper);
-    border: 1px solid var(--aw-line);
-    border-radius: 1.15rem;
+    background: var(--aw-surface);
+    border: 1px solid var(--glass-border);
+    border-radius: 1.3rem;
     color: var(--color-fg);
     text-decoration: none;
     box-shadow: var(--aw-shadow);
@@ -164,7 +168,10 @@
   span.aw-link-card .aw-link-title { font-size: 0.9rem; }
 
   /* Conversations stay in reading order, including in an RSS reader. */
-  .aw-chatbox { background: rgb(var(--fg-rgb) / 0.032); }
+  .aw-chatbox {
+    background: radial-gradient(ellipse at 100% 5%, var(--aw-tint), transparent 70%), rgb(var(--fg-rgb) / 0.032);
+    box-shadow: inset 0 1px var(--glass-hi);
+  }
   .aw-chatbox > .aw-title { border-bottom: 1px solid var(--aw-line); padding-bottom: 0.8rem; }
   .aw-chat { display: flex; flex-direction: column; align-items: flex-start; gap: 0.22rem; margin-block-start: 0.85rem; }
   .aw-chat[data-me] { align-items: flex-end; }
@@ -230,7 +237,7 @@
   .aw-media {
     container-type: inline-size;
     padding: 0.6rem 0.75rem 0.75rem;
-    background: linear-gradient(130deg, var(--glass-hover), var(--aw-tint)), var(--aw-paper);
+    background: radial-gradient(ellipse at 85% 120%, var(--aw-tint), transparent 82%), var(--aw-surface);
     box-shadow: var(--aw-shadow);
     border-color: var(--glass-border);
   }
@@ -274,12 +281,12 @@
   }
   .aw-audio-controls input:disabled { opacity: 0.55; cursor: default; }
   .aw-audio-controls input::-webkit-slider-thumb {
-    appearance: none; background: var(--bg-2); border: 1px solid var(--aw-line);
-    border-radius: 50%; width: 0.95rem; height: 0.95rem; box-shadow: 0 1px 4px rgb(0 0 0 / 0.22);
+    appearance: none; background: #fff; border: 1px solid rgb(0 0 0 / 0.08);
+    border-radius: 50%; width: 0.95rem; height: 0.95rem; box-shadow: 0 1px 4px rgb(0 0 0 / 0.18), 0 2px 7px rgb(0 0 0 / 0.09);
   }
   .aw-audio-controls input::-moz-range-thumb {
-    background: var(--bg-2); border: 1px solid var(--aw-line);
-    border-radius: 50%; width: 0.95rem; height: 0.95rem; box-shadow: 0 1px 4px rgb(0 0 0 / 0.22);
+    background: #fff; border: 1px solid rgb(0 0 0 / 0.08);
+    border-radius: 50%; width: 0.95rem; height: 0.95rem; box-shadow: 0 1px 4px rgb(0 0 0 / 0.18), 0 2px 7px rgb(0 0 0 / 0.09);
   }
   @container (width < 24rem) {
     .aw-volume { display: none; }
@@ -302,7 +309,7 @@
   .aw-source summary { font-size: 0.83rem; padding-inline-end: 0.25rem; }
 
   .aw-label {
-    padding: 0.18em 0.55em; border-radius: 0.5em; color: var(--aw-tone);
+    padding: 0.18em 0.66em; border-radius: 999px; color: var(--aw-tone);
     background: color-mix(in srgb, var(--aw-tone) 11%, transparent); font-size: 0.9em; font-weight: 650;
   }
   .aw-keyboard {
@@ -370,24 +377,39 @@
 
   /* Transient by design. A pointer click must not latch the revealed state. */
   .aw-spoiler {
+    --reveal: 0;
+    position: relative;
     display: inline-block;
+    border-radius: 0.48em;
+    background: var(--aw-tint);
     max-width: 100%;
     overflow-wrap: anywhere;
     line-height: 1.45;
     padding: 0.06em 0.4em;
-    border-radius: 0.4em;
-    background: radial-gradient(rgb(var(--fg-rgb) / 0.24) 0.8px, transparent 1px) 0 0 / 4px 4px,
-      rgb(var(--fg-rgb) / 0.1);
     cursor: help;
     user-select: none;
     -webkit-touch-callout: none;
   }
-  .aw-spoiler > span { opacity: 0; }
-  .aw-spoiler:is(:focus-visible, [data-aw-press], :has(:focus-visible)) { background: var(--aw-tint); }
-  .aw-spoiler:is(:focus-visible, [data-aw-press], :has(:focus-visible)) > span { opacity: 1; }
+  .aw-spoiler::before {
+    opacity: calc(1 - var(--reveal));
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: inset 0 1px var(--glass-hi), inset 0 0 0 1px var(--aw-line);
+    background:
+      radial-gradient(circle, rgb(var(--fg-rgb) / 0.22) 0.8px, transparent 1px) 0 0 / 4px 4px,
+      linear-gradient(130deg, var(--glass-hover), transparent 85%), rgb(var(--fg-rgb) / 0.11);
+  }
+  .aw-spoiler:is(:focus-visible, [data-aw-press], :has(:focus-visible)) { --reveal: 1; }
   @media (hover: hover) {
-    .aw-spoiler:hover { background: var(--aw-tint); }
-    .aw-spoiler:hover > span { opacity: 1; }
+    .aw-spoiler:hover { --reveal: 1; }
+  }
+  .aw-spoiler > span { opacity: var(--reveal); }
+  @media (hover: hover) {
+    .aw-media-source:not(.anchor):hover, .aw-mute:hover { background: var(--glass-hover); color: var(--aw-ink); }
+    .aw-fold:not([open]):hover { background-color: var(--glass); }
     .aw-link-card > a:not(.anchor):hover {
       border-color: color-mix(in srgb, var(--accent) 44%, transparent);
       box-shadow: 0 6px 22px var(--aw-tint);
@@ -417,6 +439,11 @@
     .aw-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
     .aw-gallery > .aw-image:only-of-type { grid-column: 1 / -1; }
   }
+  @media (prefers-reduced-transparency: reduce) {
+    --aw-surface: var(--bg-2);
+    --aw-paper: var(--bg-2);
+    --aw-line: rgb(var(--fg-rgb) / 0.18);
+  }
   .aw-error { color: light-dark(#9e2739, #ff9aa9); }
   .aw-typeit.aw-typing { animation: aw-typeit 1.15s steps(var(--aw-steps, 20), end) both; }
   span.aw-typeit { display: inline-block; max-width: 100%; vertical-align: baseline; }
@@ -435,3 +462,36 @@
 @keyframes aw-typeit { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
 @media (prefers-reduced-motion: reduce) { .prose-blog .aw-typeit.aw-typing { animation: none; } }
 html[data-motion="off"] .prose-blog .aw-typeit.aw-typing { animation: none; }
+
+
+/* Keep the reading pane's existing blur. Only small controls get a second glass layer. */
+@supports (backdrop-filter: blur(1px)) {
+  @media (prefers-reduced-transparency: no-preference) {
+    .prose-blog :is(.aw-tab-list, .aw-explanation, .aw-audio) {
+      backdrop-filter: blur(14px) saturate(1.15);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="on"] .prose-blog {
+    .aw-spoiler::before { transition: opacity 210ms ease; }
+    .aw-spoiler > span {
+      filter: blur(calc((1 - var(--reveal)) * 4px));
+      transition: opacity 220ms ease, filter 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    :is(.aw-fold, .aw-source) > summary::after { transition: transform 280ms var(--spring); }
+    .aw-fold[open] > .aw-fold-body, .aw-tabs-ready > .aw-tab-panel:not([hidden]) {
+      animation: aw-arrive 200ms ease-out;
+    }
+    :is(.aw-audio-controls button, .aw-media-source, .aw-tab-list button, .aw-fold) {
+      transition: background-color 180ms, color 180ms, box-shadow 180ms, scale 290ms var(--spring);
+    }
+    .aw-audio-controls button svg { transition: opacity 160ms, scale 240ms var(--spring); }
+    :is(.aw-audio-controls button, .aw-media-source, .aw-tab-list button):active { scale: 0.95; }
+    .aw-link-card > a:not(.anchor) { transition: border-color 200ms, box-shadow 200ms; }
+  }
+}
+@keyframes aw-arrive {
+  from { opacity: 0.5; transform: translateY(3px); }
+}
