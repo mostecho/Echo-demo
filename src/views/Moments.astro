@@ -6,7 +6,7 @@ import { momentAnchor, sitePath, siteHome } from '../lib/paths';
 import { render } from 'astro:content';
 import { Icon } from '../components/react/Icon';
 import MathStyles from '../components/MathStyles.astro';
-import { embed } from '../../scripts/remark-article-widgets.mjs';
+import { bilibiliEmbed } from '../../scripts/remark-article-widgets.mjs';
 import MomentMusic from '../components/MomentMusic.astro';
 import { activeComment, authorConfig, pagesConfig } from '../config';
 import { fmtDate } from '../lib/format';
@@ -31,7 +31,7 @@ const hm = (d: Date) => d.toISOString().slice(11, 16);
   <ol data-columns={columns} class="grid grid-cols-1 items-start gap-4">
     {items.map(({ m, Content }, i) => {
       const d = m.data;
-      const video = d.bilibili && embed('bilibili', d.bilibili.trim());
+      const video = d.bilibili && bilibiliEmbed(d.bilibili.trim());
       return (
         <li id={momentAnchor(m.id)} class="glass glow rise flex min-w-0 scroll-mt-24 flex-col p-5 sm:p-6" style={`--i:${Math.min(i + 2, 9)}`} data-moment={m.id}>
           <header class="mb-3 flex items-center gap-3">

@@ -45,10 +45,8 @@ function repositoryLink(name, attributes) {
   return { repo, href: `${host.replace(/\/$/, '')}/${repo}` };
 }
 
-export function embed(name, id) {
-  if (name === 'youtube' && /^[\w-]{11}$/.test(id))
-    return { href: `https://www.youtube.com/watch?v=${id}`, src: `https://www.youtube-nocookie.com/embed/${id}` };
-  if (name !== 'youtube' && /^BV[a-zA-Z0-9]{10}$/.test(id))
+export function bilibiliEmbed(id) {
+  if (/^BV[a-zA-Z0-9]{10}$/.test(id))
     return { href: `https://www.bilibili.com/video/${id}/`, src: `https://player.bilibili.com/player.html?bvid=${id}&autoplay=0` };
 }
 
@@ -258,9 +256,9 @@ function renderDirective(node, base, visit) {
       }),
       ...(audio ? [audioControls()] : []),
     ] : [error('媒体地址无效')]);
-  } else if (['youtube', 'bilibili', 'bvideo'].includes(name) && !isInline) {
-    const media = embed(name, attrs.id ?? '');
-    const provider = name === 'youtube' ? 'YouTube' : '哔哩哔哩';
+  } else if (['bilibili', 'bvideo'].includes(name) && !isInline) {
+    const media = bilibiliEmbed(attrs.id ?? '');
+    const provider = '哔哩哔哩';
     wrap(node, 'figure', { className: 'aw-media aw-embed', dataAwEmbed: media?.src }, media ? [
       mediaCaption(title || provider, media.href, '在' + provider + '观看', 'video'),
       element('iframe', {
@@ -305,13 +303,17 @@ export default function articleWidgets({ base = '/' } = {}) {
       renderDirective(node, base, visit);
     } else if (node.type === 'code' && Object.hasOwn(interactiveFences, node.lang)) {
       const kind = { chartjs: 'chart', score: 'abc' }[node.lang] ?? node.lang;
-      const label = interactiveFences[node.lang];
+      const title = node.meta?.trim() || interactiveFences[node.lang];
       const source = node.value;
       wrap(node, 'figure', { className: 'aw-generated', dataAwRender: kind }, [
-        element('figcaption', {}, [text(node.meta?.trim() || label)]),
-        element('button', { type: 'button', dataAwRun: '', hidden: true }, [text(`显示${label}`)]),
-        element('div', { className: 'aw-output', dataAwOutput: '' }),
-        element('p', { className: 'aw-error', dataAwStatus: '', role: 'status', hidden: true }),
+        element('figcaption', {}, [text(title)]),
+        ...(kind === 'mermaid' ? [
+          element('div', { dataAwDiagram: title }, [text(source)]),
+        ] : [
+          element('div', { className: 'aw-output', dataAwOutput: '' }),
+          element('p', { className: 'aw-error', dataAwStatus: '', role: 'status', hidden: true }),
+          element('button', { type: 'button', dataAwRun: '', hidden: true }, [text('重试')]),
+        ]),
         element('details', { className: 'aw-source' }, [
           element('summary', {}, [text('查看源码')]),
           // Native code nodes preserve YAML indentation. Plain text nodes strip it after line breaks.
@@ -341,7 +343,7 @@ export default function articleWidgets({ base = '/' } = {}) {
 
   return {
     // Include the deployment path and transform version in Astro's Markdown cache key.
-    name: `echo-widgets-v8:${base}`,
+    name: `echo-widgets-v9:${base}`,
     textDirective: transform, leafDirective: transform, containerDirective: transform, code: transform,
   };
 }

@@ -79,7 +79,6 @@ const messages = {
   '查看系列': ['查看系列', 'View series'],
   '最近发布': ['最近發佈', 'Recent posts'],
   '打开媒体文件': ['開啟媒體檔案', 'Open media file'],
-  '在YouTube观看': ['在 YouTube 觀看', 'Watch on YouTube'],
   '播放音频': ['播放音訊', 'Play audio'],
   '暂停音频': ['暫停音訊', 'Pause audio'],
   '播放视频': ['播放影片', 'Play video'],

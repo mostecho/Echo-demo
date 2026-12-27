@@ -50,6 +50,7 @@ function openLightbox(img: HTMLImageElement) {
   box.setAttribute('aria-label', translate(getLanguage(), '图片预览'));
   box.dataset.i18nLabel = '图片预览';
   const big = new Image();
+  if (img.classList.contains('aw-diagram')) big.classList.add('lightbox-diagram');
   big.src = img.currentSrc || img.src;
   big.alt = img.alt;
   const closeButton = document.createElement('button');

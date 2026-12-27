@@ -16,7 +16,6 @@ function renderer<T>(load: () => Promise<T>, retry: () => Promise<T>) {
   };
 }
 
-const loadMermaid = renderer(() => import('./mermaid'), () => import('./mermaid?retry'));
 const loadChart = renderer(() => import('chart.js/auto'), () => import('chart.js/auto?retry'));
 const loadScore = renderer(
   () => import('abcjs/src/api/abc_tunebook_svg.js'),
@@ -29,6 +28,7 @@ const charts = new Map<HTMLElement, () => void>();
 
 document.addEventListener('astro:after-swap', () => {
   reveals?.disconnect();
+  upcoming?.disconnect();
   for (const [widget, dispose] of charts) {
     if (widget.isConnected) continue;
     dispose();
@@ -93,19 +93,15 @@ async function renderWidget(widget: HTMLElement, button: HTMLButtonElement) {
   const output = widget.querySelector<HTMLElement>('[data-aw-output]')!;
   const status = widget.querySelector<HTMLElement>('[data-aw-status]')!;
   const source = widget.querySelector('[data-aw-source] pre code')?.textContent?.trim() ?? '';
-  button.disabled = true;
-  button.setAttribute('aria-busy', 'true');
+  if (widget.dataset.awState === 'loading' || widget.dataset.awState === 'ready') return;
+  widget.dataset.awState = 'loading';
+  widget.setAttribute('aria-busy', 'true');
+  button.hidden = true;
   status.hidden = true;
 
   try {
     if (!source) throw new Error('没有可渲染的源码');
-    if (widget.dataset.awRender === 'mermaid') {
-      const { default: mermaid } = await loadMermaid();
-      if (!widget.isConnected) return;
-      const { svg } = await mermaid.render(`article-diagram-${++widgetId}`, source);
-      if (!widget.isConnected) return;
-      output.innerHTML = svg;
-    } else if (widget.dataset.awRender === 'chart') {
+    if (widget.dataset.awRender === 'chart') {
       const config = chartConfig(source);
       const { default: Chart } = await loadChart();
       if (!widget.isConnected) return;
@@ -132,7 +128,7 @@ async function renderWidget(widget: HTMLElement, button: HTMLButtonElement) {
       if (!scores.some((score) => score.lines.length) || !output.querySelector('svg'))
         throw new Error('乐谱中没有可显示的音符');
     }
-    button.hidden = true;
+    widget.dataset.awState = 'ready';
   } catch (error) {
     if (!widget.isConnected) return;
     console.debug('Article widget rendering failed', error);
@@ -140,10 +136,11 @@ async function renderWidget(widget: HTMLElement, button: HTMLButtonElement) {
     status.textContent = error instanceof TypeError
       ? '组件加载失败，请在网络恢复后重试。仍无法显示时可查看源码。'
       : '暂时无法显示，请检查源码。';
+    widget.dataset.awState = 'error';
     status.hidden = false;
+    button.hidden = false;
   } finally {
-    button.disabled = false;
-    button.removeAttribute('aria-busy');
+    widget.removeAttribute('aria-busy');
   }
 }
 
@@ -212,8 +209,26 @@ function initTypeit(sentence: HTMLElement) {
   reveals.observe(sentence);
 }
 
+// One observer per document, including nested tabs, folds and unlocked articles.
+// Avoid loading either renderer for a reader who stays above the diagrams.
+let upcoming: IntersectionObserver | undefined;
+function watchWidget(widget: HTMLElement, run: HTMLButtonElement) {
+  run.addEventListener('click', () => void renderWidget(widget, run));
+  if (!('IntersectionObserver' in window)) return void renderWidget(widget, run);
+  widget.dataset.awState = 'waiting';
+  upcoming ??= new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting || !entry.target.isConnected) continue;
+      observer.unobserve(entry.target);
+      const figure = entry.target as HTMLElement;
+      void renderWidget(figure, figure.querySelector<HTMLButtonElement>(':scope > [data-aw-run]')!);
+    }
+  }, { rootMargin: '240px 0px' });
+  upcoming.observe(widget);
+}
+
 export function initArticleWidgets(scope: ParentNode) {
-  scope.querySelectorAll<HTMLElement>('[data-aw-tabs], [data-aw-render], .aw-audio, .aw-bubble, .aw-typeit').forEach((widget) => {
+  scope.querySelectorAll<HTMLElement>('[data-aw-tabs], [data-aw-render]:not([data-aw-render="mermaid"]), .aw-audio, .aw-bubble, .aw-typeit').forEach((widget) => {
     if (initialized.has(widget)) return;
     initialized.add(widget);
     if (widget.matches('.aw-audio')) return initInlineAudio(widget);
@@ -221,9 +236,6 @@ export function initArticleWidgets(scope: ParentNode) {
     if (widget.matches('.aw-typeit')) return initTypeit(widget);
     if (widget.hasAttribute('data-aw-tabs')) return initTabs(widget);
     const run = widget.querySelector<HTMLButtonElement>(':scope > [data-aw-run]');
-    if (run) {
-      run.hidden = false;
-      run.addEventListener('click', () => void renderWidget(widget, run));
-    }
+    if (run) watchWidget(widget, run);
   });
 }

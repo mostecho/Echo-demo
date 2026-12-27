@@ -314,7 +314,7 @@ document.addEventListener('click', (e) => {
 });
 
 function initWidgets(scope: ParentNode) {
-  if (!scope.querySelector('[data-aw-tabs], [data-aw-render], .aw-audio, .aw-bubble, .aw-typeit')) return;
+  if (!scope.querySelector('[data-aw-tabs], [data-aw-render]:not([data-aw-render="mermaid"]), .aw-audio, .aw-bubble, .aw-typeit')) return;
   void import('./article-widgets').then(({ initArticleWidgets }) => {
     if (scope instanceof Node && scope.isConnected) initArticleWidgets(scope);
   }).catch(() => { /* 静态内容、源码及外链仍可访问。 */ });

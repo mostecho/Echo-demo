@@ -92,7 +92,7 @@ try {
   const fixture = process.env.BLOG_WIDGET_FIXTURE;
   if (fixture) {
     mkdirSync('output/playwright', { recursive: true });
-    // Mermaid's ELK plug-in imports its engine through a separate adapter chunk.
+    // Static diagrams must never bring Mermaid or its layout engine to readers.
     const libraries = {
       diagram: /\/mermaid\.[^/]+\.js$/,
       elk: /\/adapter\.[^/]+\.js$/,
@@ -122,7 +122,7 @@ try {
       assert.equal(await page.getByText('Nested first body.', { exact: true }).isVisible(), false);
       const requested = () =>
         Object.keys(libraries).filter((key) => requests.some((url) => libraries[key].test(url)));
-      assert.deepEqual(requested(), [], 'no renderer before user input');
+      assert.deepEqual(requested(), [], 'no renderer while charts are far below the viewport');
       assert.equal(
         await page.locator('.aw-note > .aw-title').evaluate((el) => getComputedStyle(el).display),
         'flex',
@@ -149,7 +149,7 @@ try {
         '.aw-media audio[preload="metadata"]',
       ])
         assert.ok(await page.locator(selector).isVisible(), selector);
-      assert.equal(await page.locator('[data-aw-embed] iframe[loading=lazy]').count(), 2);
+      assert.equal(await page.locator('[data-aw-embed] iframe[loading=lazy]').count(), 1);
       assert.equal(await page.locator('[data-aw-play]').count(), 0);
       const bubble = page.locator('.aw-bubble');
       const tip = page.getByRole('tooltip', { name: 'More' });
@@ -192,18 +192,17 @@ try {
       const invalid = page
         .locator('[data-aw-render]')
         .filter({ has: page.locator('figcaption', { hasText: 'Invalid chart' }) });
-      await invalid.locator('[data-aw-run]').click();
+      await invalid.scrollIntoViewIfNeeded();
       await invalid.getByRole('status').waitFor();
-      assert.equal(await invalid.locator('[data-aw-run]').isEnabled(), true);
+      assert.ok(await invalid.getByRole('button', { name: '重试' }).isVisible());
       await invalid.getByText('查看源码', { exact: true }).click();
       assert.ok(await invalid.locator('[data-aw-source]').isVisible());
-      assert.deepEqual(requested(), [], 'invalid chart JSON should not download Chart.js');
-      const expected = [];
+      assert.ok(!requested().includes('elk'));
       for (const [title, selector, library] of [
-        ['Fixture diagram', 'svg', 'diagram'],
+        ['Fixture diagram', 'img.aw-diagram', 'diagram'],
         ['Fixture chart', 'canvas', 'chart'],
         ['Fixture score', 'svg', 'score'],
-        ['Explicit ELK', 'svg', 'elk'],
+        ['Explicit ELK', 'img.aw-diagram', 'elk'],
       ]) {
         if (library === 'elk') await page.getByText('Advanced layout', { exact: true }).click();
         const widget = page
@@ -213,7 +212,7 @@ try {
         const collectLog = (message) => logs.push(message.text());
         page.on('console', collectLog);
         try {
-          await widget.locator('[data-aw-run]').click();
+          await widget.scrollIntoViewIfNeeded();
           await widget
             .locator(`[data-aw-output] ${selector}, [data-aw-status]:not([hidden])`)
             .first()
@@ -226,16 +225,13 @@ try {
           page.off('console', collectLog);
         }
         assert.equal(await widget.locator('[data-aw-status]').isVisible(), false);
-        expected.push(library);
-        assert.deepEqual(requested().sort(), [...expected].sort(), title);
+        assert.equal(await widget.locator('[data-aw-run]').isVisible(), false);
+        assert.equal(await widget.locator('[data-aw-output] ' + selector).count(), 1);
+        if (selector.startsWith('img')) assert.ok(await widget.locator(selector).evaluate(img => img.naturalWidth > 0));
       }
       if (extension === 'md')
         await page.screenshot({ path: 'output/playwright/article-widgets.png', fullPage: true });
-      const embed = page.locator('[data-aw-embed*="youtube"]');
-      assert.match(
-        await embed.locator('iframe').getAttribute('src'),
-        /^https:\/\/www.youtube-nocookie.com\/embed\//,
-      );
+      assert.deepEqual(requested().sort(), ['chart', 'score']);
       const bilibili = page.locator('[data-aw-embed*="bilibili"]');
       assert.match(
         await bilibili.locator('iframe').getAttribute('src'),
@@ -253,44 +249,46 @@ try {
     await page.getByRole('tab', { name: 'Windows', exact: true }).click();
     assert.ok(await page.getByText('Windows panel body.', { exact: true }).isVisible());
 
-    await page.locator('[data-aw-render="mermaid"] [data-aw-run]').first().click();
-    await page.locator('[data-aw-output] svg').first().waitFor();
+    await page.locator('img.aw-diagram').first().waitFor();
+    const unlocked = page.locator('[data-aw-render="chart"]').first();
+    await unlocked.scrollIntoViewIfNeeded();
+    await unlocked.locator('canvas').waitFor();
 
-    const offline = await browser.newPage();
-    await offline.route('https://**/*', (route) => route.abort());
-    await offline.goto(`${address}/posts/${fixture}/widgets-md/`, { waitUntil: 'networkidle' });
-    const diagram = offline.locator('[data-aw-render="mermaid"]').first();
-    await offline.context().setOffline(true);
-    await diagram.locator('[data-aw-run]').click();
-    await diagram.getByRole('status').waitFor();
-    await diagram.getByText('查看源码', { exact: true }).click();
-    assert.ok(await diagram.locator('[data-aw-source]').isVisible());
-    await offline.context().setOffline(false);
-    await offline.waitForFunction(() => navigator.onLine);
     for (const [kind, pattern] of [
-      ['mermaid', '**/mermaid.*.js'],
       ['chart', '**/auto.*.js'],
       ['abc', '**/abc_tunebook_svg.*.js'],
     ]) {
+      const offline = await browser.newPage();
+      await offline.route('https://**/*', (route) => route.abort());
+      await offline.route(pattern, (route) => route.abort());
+      await offline.goto(`${address}/posts/${fixture}/widgets-md/`, { waitUntil: 'networkidle' });
       const widget = offline.locator(`[data-aw-render="${kind}"]`).first();
       const run = widget.locator('[data-aw-run]');
-      await offline.route(pattern, (route) => route.abort());
-      await run.click();
+      await widget.scrollIntoViewIfNeeded();
       await widget.getByRole('status').waitFor({ timeout: 7000 });
+      await widget.getByText('查看源码', { exact: true }).click();
+      assert.ok(await widget.locator('[data-aw-source]').isVisible());
       await offline.unroute(pattern);
+      await offline.context().setOffline(true);
+      await run.click();
+      await widget.getByRole('status').waitFor();
+      await offline.context().setOffline(false);
+      await offline.waitForFunction(() => navigator.onLine);
       await run.click();
       await widget.locator('[data-aw-output] :is(svg,canvas)').first().waitFor({ timeout: 7000 });
       assert.equal(await widget.getByRole('status').isVisible(), false);
+      assert.equal(await run.isVisible(), false);
+      await offline.close();
     }
-    await offline.close();
 
     const staticPage = await browser.newPage({ javaScriptEnabled: false });
     await staticPage.route('https://**/*', (route) => route.abort());
     await staticPage.goto(`${address}/posts/${fixture}/widgets-md/`);
     assert.equal(await staticPage.locator('[data-aw-run]:visible').count(), 0);
+    assert.ok(await staticPage.locator('img.aw-diagram').first().evaluate(img => img.naturalWidth > 0));
     assert.ok(await staticPage.locator('.aw-media audio[controls]').isVisible());
     assert.equal(await staticPage.locator('.aw-toggle:visible').count(), 0);
-    assert.equal(await staticPage.locator('.aw-embed iframe').count(), 2);
+    assert.equal(await staticPage.locator('.aw-embed iframe').count(), 1);
     assert.equal(await staticPage.locator('.aw-tab-panel:visible').count(), 4);
     await staticPage.locator('.aw-source summary').first().click();
     assert.ok(await staticPage.locator('[data-aw-source]').first().isVisible());
@@ -364,8 +362,8 @@ try {
     });
     for (const kind of ['mermaid', 'chart', 'abc']) {
       const widget = mobile.locator(`[data-aw-render="${kind}"]`).first();
-      await widget.locator('[data-aw-run]').tap();
-      await widget.locator('[data-aw-output] :is(svg,canvas)').first().waitFor();
+      await widget.scrollIntoViewIfNeeded();
+      await widget.locator('[data-aw-output] :is(img,svg,canvas)').first().waitFor();
       assert.equal(
         await mobile.evaluate(() => document.documentElement.scrollWidth - innerWidth),
         0,

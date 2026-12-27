@@ -9,10 +9,6 @@ declare module 'abcjs/src/api/abc_tunebook_svg.js' {
   export default renderAbc;
 }
 
-declare module '*/mermaid?retry' {
-  export { default } from 'mermaid';
-}
-
 declare module 'chart.js/auto?retry' {
   export { default } from 'chart.js/auto';
 }

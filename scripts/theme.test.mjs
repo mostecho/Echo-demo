@@ -14,6 +14,7 @@ import sharp from 'sharp';
 import { satteri } from '@astrojs/markdown-satteri';
 import { mdxToJs } from 'satteri';
 import math from './remark-math-usage.mjs';
+import diagrams from '../src/lib/diagrams.mjs';
 import articleWidgets, { chartConfig } from './remark-article-widgets.mjs';
 import { resolveSite } from './site-settings.mjs';
 import { postRouteErrors, scanPosts } from './content-ids.mjs';
@@ -360,6 +361,7 @@ function widgetRenderer(options) {
   return satteri({
     features: { directive: true },
     mdastPlugins: [articleWidgets(options)],
+    hastPlugins: [diagrams()],
   }).createRenderer({ syntaxHighlight: false });
 }
 
@@ -372,8 +374,9 @@ test('article widgets preserve Markdown, root-mounted URLs and safe fallbacks', 
     '', '::link[Unsafe]{href="javascript:alert(1)"}',
     '', '::github[Repository]{repo="withastro/astro"}',
     '', '::gitea[Custom]{repo="team/sample" host="https://forge.example.com"}',
-    '', '::youtube[Video]{id="dQw4w9WgXcQ"}',
-    '', '::youtube[Invalid]{id="bad"}',
+    '', '::bilibili[Video]{id="BV14m421u7RQ"}',
+    '', '::bvideo[Invalid]{id="bad"}',
+    '', '::unsupported[Skip]{id="BV14m421u7RQ"}',
     '', ':::unknown[Title]', '', 'Keep this paragraph.', '', ':::',
     '', '`::link[Literal]{href="/about/"}`',
   ].join('\n'));
@@ -385,9 +388,9 @@ test('article widgets preserve Markdown, root-mounted URLs and safe fallbacks', 
   assert.match(code, /href="\/notebook\/about\/"/);
   assert.match(code, /href="https:\/\/github.com\/withastro\/astro"/);
   assert.match(code, /href="https:\/\/forge.example.com\/team\/sample"/);
-  assert.match(code, /data-aw-embed="https:\/\/www.youtube-nocookie.com\/embed\//);
+  assert.match(code, /data-aw-embed="https:\/\/player\.bilibili\.com\/player\.html/);
   assert.equal(code.match(/<iframe/g)?.length, 1);
-  assert.match(code, /<iframe[^>]+youtube-nocookie[^>]+loading="lazy"[^>]+allowfullscreen/);
+  assert.match(code, /<iframe[^>]+player\.bilibili[^>]+loading="lazy"[^>]+allowfullscreen/);
   assert.doesNotMatch(code, /data-aw-play|javascript:/);
   assert.match(code, /视频编号无效/);
   assert.match(code, /Keep this paragraph/);
@@ -467,19 +470,26 @@ test('article widget aliases render in Markdown without a browser', async () => 
   }
 });
 
-test('Mermaid renders the built-in and ELK layouts without falling back', async () => {
-  const { default: mermaid } = await import('../src/scripts/mermaid.ts');
-  const diagram = 'flowchart LR\n A[写作] --> B[发布]';
-  for (const [name, text] of [
-    ['basic', diagram],
-    ['advanced', '---\nconfig:\n  layout: elk\n---\n' + diagram],
-  ]) {
-    const { svg, warnings } = await mermaid.render(name, text);
-    assert.deepEqual(warnings, []);
+test('Mermaid and explicit ELK layouts are embedded before the browser loads', async () => {
+  const renderer = await widgetRenderer();
+  for (const layout of ['', '---\nconfig:\n  layout: elk\n---\n']) {
+    const { code } = await renderer.render('```mermaid 路线\n' + layout + 'flowchart LR\n A[写作] --> B[发布]\n```');
+    assert.match(code, /<img class="aw-diagram" alt="路线" width="\d+" height="\d+"/);
+    assert.doesNotMatch(code, /data-aw-run|data-aw-diagram/);
+    const svg = Buffer.from(code.match(/data:image\/svg\+xml;base64,([^"]+)/)[1], 'base64').toString();
     assert.match(svg, /<svg\b/);
     assert.match(svg, /写作/);
     assert.match(svg, /发布/);
   }
+});
+
+test('a broken diagram retains its source without blocking the article', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  const { code } = await (await widgetRenderer()).render('```mermaid\nnot-a-diagram\n```\n\nAfter');
+  assert.match(code, /aw-error/);
+  assert.match(code, /<code>not-a-diagram/);
+  assert.match(code, /<p>After/);
+  assert.ok(warn.mock.callCount());
 });
 
 test('chart presets require a valid chart type and at least one dataset', () => {

@@ -137,8 +137,6 @@ Timeline body.
 
 ::link[About]{href="/about/"}
 
-::youtube[Video fixture]{id="dQw4w9WgXcQ"}
-
 ::bilibili[Bilibili fixture]{id="BV1GJ411x7h7"}
 
 \`\`\`mermaid Fixture diagram
@@ -216,7 +214,7 @@ try {
   }
   assert.match(article, /data-enc=/);
   assert.match(article, /data-aw-styles/);
-  assert.doesNotMatch(article, /<iframe[^>]*player\.bilibili|<iframe[^>]*youtube-nocookie/);
+  assert.doesNotMatch(article, /<iframe[^>]*player\.bilibili|<img[^>]+class="aw-diagram"/);
   assert.doesNotMatch(article, /<figure[^>]*data-aw-render=|Fixture diagram/);
   assert.doesNotMatch(read(`posts/${hidden}/nested/index.html`), /data-aw-styles|\.aw-generated/);
   assert.match(article, /<html lang="en-US"/);
@@ -281,9 +279,10 @@ try {
     assert.match(html, /<figure[^>]*data-aw-render="chart"/);
     assert.match(html, /<figure[^>]*data-aw-render="abc"/);
     assert.match(html, /src="\/notebook\/favicon.svg"/);
-    assert.equal(html.match(/<iframe[^>]+loading="lazy"/g)?.length, 2);
+    assert.equal(html.match(/<iframe[^>]+loading="lazy"/g)?.length, 1);
     assert.doesNotMatch(html, /data-aw-play/);
     assert.match(html, /<figure[^>]*data-aw-render="mermaid"/);
+    assert.equal(html.match(/<img[^>]+class="aw-diagram"/g)?.length, 2, extension + ' static diagrams');
     assert.match(html, /data-aw-source[^>]*><pre/);
     assert.match(html, /href="\/notebook\/about\/"/);
     assert.match(html, /<strong>Markdown inside a note\.<\/strong>/);

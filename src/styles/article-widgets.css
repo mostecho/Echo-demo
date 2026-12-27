@@ -303,10 +303,19 @@
   }
   .aw-generated figcaption { color: var(--color-fg); font-size: 0.94rem; font-weight: 600; margin-bottom: 0.75rem; }
   .aw-output:not(:empty) { margin-block: 0.7rem; min-width: 0; overflow-x: auto; }
+  .aw-output { position: relative; }
+  .aw-output .aw-diagram { box-shadow: none; border-radius: 0; }
+  :is([data-aw-state="waiting"], [data-aw-state="loading"]) .aw-output:empty {
+    aspect-ratio: 2;
+    border-radius: 0.85rem;
+    background: linear-gradient(130deg, var(--aw-tint), rgb(var(--fg-rgb) / 0.035));
+  }
+  [data-aw-render="abc"][data-aw-state] .aw-output:empty { aspect-ratio: 4; }
   .aw-output svg { display: block; max-width: 100%; height: auto; }
   .aw-output svg.abcjs-container { color: var(--color-fg); }
-  .aw-source { margin-top: 0.8rem; font-size: 0.85rem; }
-  .aw-source summary { font-size: 0.83rem; padding-inline-end: 0.25rem; }
+  .aw-source { margin-top: 0.7rem; font-size: 0.85rem; }
+  .aw-source summary { font-size: 0.83rem; padding: 0.35rem 0.2rem; color: var(--color-fg-3); }
+  .aw-source:not([open]) summary { width: fit-content; gap: 0.65rem; }
 
   .aw-label {
     padding: 0.18em 0.66em; border-radius: 999px; color: var(--aw-tone);
@@ -449,6 +458,8 @@
   span.aw-typeit { display: inline-block; max-width: 100%; vertical-align: baseline; }
   :where(.aw-tab-panel, .aw-error, button)[hidden] { display: none; }
 }
+
+.lightbox-diagram { background-color: #faf9f6; }
 
 /* Mermaid's neutral theme and Chart.js draw dark lines on transparent surfaces. */
 [data-theme="dark"] .prose-blog :is([data-aw-render="mermaid"], [data-aw-render="chart"]) .aw-output:not(:empty) {
