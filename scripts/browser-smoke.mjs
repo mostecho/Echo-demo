@@ -145,7 +145,7 @@ try {
         '.aw-timenode',
         '.aw-gallery figcaption',
         '.aw-media video[controls][preload="none"]',
-        '.aw-media-source[aria-label]',
+        '.aw-audio .aw-media-source[aria-label]',
         '.aw-media audio[preload="metadata"]',
       ])
         assert.ok(await page.locator(selector).isVisible(), selector);
