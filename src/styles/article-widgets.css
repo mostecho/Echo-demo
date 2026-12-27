@@ -233,7 +233,7 @@
   .aw-output svg { display: block; max-width: 100%; height: auto; }
   .aw-output svg.abcjs-container { color: var(--color-fg); }
   .aw-source { margin-top: 0.8rem; font-size: 0.85rem; }
-  .aw-source summary { font-size: 0.83rem; }
+  .aw-source summary { font-size: 0.83rem; padding-inline-end: 0.25rem; }
 
   .aw-label {
     padding: 0.18em 0.55em; border-radius: 0.5em; color: var(--aw-tone);

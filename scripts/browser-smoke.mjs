@@ -312,6 +312,8 @@ try {
   }
   if (fixture) {
     await mobile.setViewportSize({ width: 320, height: 568 });
+    const article = await mobile.locator('[data-article]').boundingBox();
+    assert.ok(article && Math.abs(2 * article.x + article.width - 320) <= 1, 'article fits inside both mobile gutters');
     const toc = mobile.locator('[data-post-toc]');
     const first = await toc.locator('nav a').first().boundingBox();
     assert.ok(first && first.y >= 0 && first.y + first.height <= 568, 'first mobile TOC entry should fit');

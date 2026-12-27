@@ -95,26 +95,26 @@ const progress = Math.floor(elapsed * 10) / 10;
     </section>}
     {experiences.length > 0 && <section class="experience" data-reveal>
       {career ? <Career chart={career} title={cfg.experienceTitle?.trim()} /> : <>
-      <h2>{cfg.experienceTitle?.trim() || <Localized text="我的经历" />}</h2>
-      <ol class="journey-track">
-        {experiences.map(item => {
-          const href = /^(?:\/(?!\/)|https?:\/\/)/i.test(item.href ?? '') ? sitePath(item.href) : undefined;
-          const Row = href ? 'a' : 'div';
-          return <li>
-            <Row class="journey-entry" href={href}>
-              <span class="journey-icon" aria-hidden="true"><Icon name={item.icon ?? 'flag'} size={19} /></span>
-              <div class="journey-body">
-                <div class="journey-heading">
-                  <h3>{item.title}</h3>
-                  <span class="journey-date">{item.period}</span>
+        <h2>{cfg.experienceTitle?.trim() || <Localized text="我的经历" />}</h2>
+        <ol class="journey-track">
+          {experiences.map(item => {
+            const href = /^(?:\/(?!\/)|https?:\/\/)/i.test(item.href ?? '') ? sitePath(item.href) : undefined;
+            const Row = href ? 'a' : 'div';
+            return <li>
+              <Row class="journey-entry" href={href}>
+                <span class="journey-icon" aria-hidden="true"><Icon name={item.icon ?? 'flag'} size={19} /></span>
+                <div class="journey-body">
+                  <div class="journey-heading">
+                    <h3>{item.title}</h3>
+                    <span class="journey-date">{item.period}</span>
+                  </div>
+                  {item.detail && <p>{item.detail}</p>}
                 </div>
-                {item.detail && <p>{item.detail}</p>}
-              </div>
-              {href && <span class="journey-arrow" aria-hidden="true"><Icon name="arrowRight" size={16} /></span>}
-            </Row>
-          </li>;
-        })}
-      </ol>
+                {href && <span class="journey-arrow" aria-hidden="true"><Icon name="arrowRight" size={16} /></span>}
+              </Row>
+            </li>;
+          })}
+        </ol>
       </>}
     </section>}
   </div>}
