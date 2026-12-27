@@ -151,7 +151,7 @@
     "src/views/Archive.astro": "eb9c975fc555020171cfc68fa207b83b6e5bf3fa82ee9e9de75ada1573ad5597",
     "src/views/Categories.astro": "4b37b6f805c5faf7f33ac4fe2403fbca5693ceab6599b6928784edfe03ae9960",
     "src/views/Friends.astro": "2626ca937e37fd4f9f8832e656616bb205fab0cf3e08db239657e33fd31a99f0",
-    "src/views/Gallery.astro": "724cc474e615b8285034b9acc665895fe94a495c985f6d2a48fd48194d37378e",
+    "src/views/Gallery.astro": "2d7a3b6620c09b1233c6dc16090eb96fd482939b950b50da57c66d046ccbb32b",
     "src/views/Guestbook.astro": "c8bd6b674d253b8c8efac93b51323e05bfa50847e8b004a0f495c36229a2a8eb",
     "src/views/Home.astro": "9be58da283eef15602ecf6eb72d53a27fc9ad1e9d03aa1e8c23ac8aebbabb021",
     "src/views/Moments.astro": "7a6d418a9f824af05a6a89d0a07818f28df39e80c97613cdf063a91d302987f4",
@@ -219,5 +219,5 @@
       "node": ">=22.23.4"
     }
   },
-  "checksum": "1df56e739477e80864205f1ecfd28d2e9c2e6b902c1ee03d788cdb159c4e2b6d"
+  "checksum": "8c6ecb9d9ed3790ee3a4120122a1bb5be10aed7f074c67d9ec69add6fc87c39d"
 }

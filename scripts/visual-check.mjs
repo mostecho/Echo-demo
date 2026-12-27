@@ -57,6 +57,9 @@ async function check([width, colorScheme]) {
     key = [width, colorScheme, route.replace(/\//g, '_') || 'home'].join('-');
     try {
       await page.goto(new URL(route, base).href);
+      // A client-only island can still be mounting after load. Wait for its real content.
+      await page.locator('astro-island[client="only"][ssr], .wall-preview').first()
+        .waitFor({ state: 'detached', timeout: 8000 });
       const issues = await page.evaluate(async () => {
         const images = [...document.images].filter(img => img.src.startsWith(location.origin + '/'));
         for (const img of images) img.loading = 'eager';
