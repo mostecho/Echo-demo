@@ -54,6 +54,12 @@ export function embed(name, id) {
 
 const providers = { github: 'GitHub', gitlab: 'GitLab', gitee: 'Gitee', gitea: 'Gitea' };
 const paths = {
+  note: 'M5 4h14v11l-5 5H5V4Zm9 16v-5h5M9 8h6m-6 4h3',
+  tip: 'M9 17h6M10 21h4M9 17c0-3-4-4-4-8a7 7 0 1 1 14 0c0 4-4 5-4 8',
+  info: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.4',
+  warning: 'M10.3 4.3a2 2 0 0 1 3.4 0l8 13.5a1.6 1.6 0 0 1-1.4 2.2H3.7a1.6 1.6 0 0 1-1.4-2.2L10.3 4.3ZM12 9v4m0 3v.2',
+  danger: 'M12 2 3 6v6q1 7 9 10 8-3 9-10V6L12 2ZM12 8v5m0 3v.2',
+  chat: 'M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2ZM8 9h8m-8 4h5',
   article: 'M6 3h8l5 5v13H5V3h1m8 0v6h5M9 13h6m-6 4h4',
   link: 'M10 14l4-4m-5 1-3 3a3.54 3.54 0 0 0 5 5l3-3m-3-8 3-3a3.54 3.54 0 0 1 5 5l-3 3',
   branch: 'M6 3v12m0 0a3 3 0 1 0 0 6 3 3 0 0 0 0-6Zm3 3a9 9 0 0 0 9-9m0 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
@@ -111,7 +117,14 @@ function directiveLabel(node) {
   return plainText(node);
 }
 
+// Sätteri also parses plain colon words (05:10, key:value, :D) as empty directives.
+// They must survive both the outer transform and nested title extraction.
+function bareText(node) {
+  return node.type === 'textDirective' && !node.children?.length && !Object.keys(node.attributes ?? {}).length;
+}
+
 function plainText(node) {
+  if (bareText(node)) return ':' + node.name;
   return node.value ?? node.children?.map(plainText).join('') ?? '';
 }
 
@@ -143,7 +156,23 @@ function renderDirective(node, base, visit) {
     wrap(node, 'section', { className: 'aw-tab-panel', dataAwPanel: heading }, [...titled(heading), ...children]);
   } else if ((Object.hasOwn(labels, name) || name === 'subnote') && !isInline) {
     const tone = Object.hasOwn(labels, attrs.type) ? attrs.type : name === 'subnote' ? 'note' : name;
-    wrap(node, 'aside', { className: 'aw-note', dataTone: tone }, [...titled(title || labels[tone]), ...(isBlock ? children : [])]);
+    const heading = attrs.title || (isBlock ? label : '') || labels[tone];
+    const headingText = !isBlock && !attrs.title && children.length ? children : [text(heading)];
+    wrap(node, 'aside', { className: 'aw-note', dataTone: tone }, [
+      element('strong', { className: 'aw-title' }, [icon(tone), element('span', {}, headingText)]),
+      ...(isBlock || attrs.title ? children : []),
+    ]);
+  } else if (name === 'chatbox' && isBlock) {
+    wrap(node, 'div', { className: 'aw-chatbox' }, [
+      ...(title ? [element('strong', { className: 'aw-title' }, [icon('chat'), text(title)])] : []),
+      ...children,
+    ]);
+  } else if (name === 'chat' && !isInline) {
+    const me = Object.hasOwn(attrs, 'me') && attrs.me !== 'false';
+    wrap(node, 'div', { className: 'aw-chat', dataMe: me ? '' : undefined }, [
+      element('small', {}, [text(attrs.name || (me ? '我' : '对方'))]),
+      element('div', { className: 'aw-message' }, children),
+    ]);
   } else if (['fold', 'hideblock', 'hidetoggle', 'spoiler-block'].includes(name) && isBlock) {
     wrap(node, 'details', { className: 'aw-fold', open: Object.hasOwn(attrs, 'open') && attrs.open !== 'false' }, [
       element('summary', {}, [text(title || '查看内容')]), element('div', { className: 'aw-fold-body' }, children),
@@ -202,24 +231,25 @@ function renderDirective(node, base, visit) {
   } else if (name === 'checkbox' || name === 'radio') {
     wrap(node, 'label', { className: name === 'radio' ? 'aw-radio' : 'aw-checkbox' }, [
       element('input', { type: name, checked: Object.hasOwn(attrs, 'checked') && attrs.checked !== 'false', disabled: true }),
-      text(label || title),
+      element('span', {}, children.length ? children : [text(title)]),
     ]);
   } else if (name === 'kbd' || name === 'keyboard') {
     wrap(node, 'kbd', { className: 'aw-keyboard' });
   } else if (name === 'label' || name === 'span' || name === 'p') {
     const tone = ['note', 'tip', 'info', 'warning', 'danger'].includes(attrs.type) ? attrs.type : 'note';
     const align = ['start', 'center', 'end'].includes(attrs.align) ? attrs.align : undefined;
-    wrap(node, isBlock ? 'div' : 'span', {
+    wrap(node, isBlock || (name === 'p' && !isInline) ? 'div' : 'span', {
       className: name === 'label' ? 'aw-label' : 'aw-text', dataTone: tone, dataAlign: align,
-    });
+      dataParagraph: name === 'p' ? '' : undefined,
+    }, children.length ? children : [text(title)]);
   } else if (name === 'bubble') {
-    wrap(node, 'abbr', { className: 'aw-bubble', title: attrs.text || attrs.title });
+    wrap(node, 'button', { type: 'button', className: 'aw-bubble', title: attrs.text || attrs.title });
   } else if (name === 'spoiler' || name === 'hideinline') {
     wrap(node, 'span', { className: 'aw-spoiler', dataAwSpoiler: '', tabIndex: 0 }, [
       element('span', {}, children),
     ]);
   } else if (name === 'typeit') {
-    wrap(node, isBlock ? 'div' : 'span', { className: 'aw-typeit' });
+    wrap(node, isBlock ? 'div' : 'span', { className: 'aw-typeit' }, children.length ? children : [text(title)]);
   } else {
     // 保留未知指令里的文字。编辑中的指令也能正常生成页面。
     wrap(node, isBlock ? 'div' : 'span', {}, isBlock ? [...titled(label), ...children] : children);
@@ -229,7 +259,9 @@ function renderDirective(node, base, visit) {
 export default function articleWidgets({ base = '/' } = {}) {
   base = base.replace(/\/$/, '');
   function visit(node) {
-    if (['textDirective', 'leafDirective', 'containerDirective'].includes(node.type)) {
+    if (bareText(node)) {
+      Object.assign(node, text(':' + node.name));
+    } else if (['textDirective', 'leafDirective', 'containerDirective'].includes(node.type)) {
       renderDirective(node, base, visit);
     } else if (node.type === 'code' && Object.hasOwn(interactiveFences, node.lang)) {
       const kind = { chartjs: 'chart', score: 'abc' }[node.lang] ?? node.lang;
@@ -257,6 +289,10 @@ export default function articleWidgets({ base = '/' } = {}) {
     for (let parent = ctx.parent(node); parent; parent = ctx.parent(parent)) {
       if (parent.type.endsWith('Directive')) return;
     }
+    if (bareText(node)) {
+      ctx.replaceNode(node, text(':' + node.name));
+      return;
+    }
     const widget = structuredClone(node);
     visit(widget);
     ctx.replaceNode(node, widget);
@@ -265,7 +301,7 @@ export default function articleWidgets({ base = '/' } = {}) {
 
   return {
     // Include the deployment path and transform version in Astro's Markdown cache key.
-    name: `echo-widgets-v6:${base}`,
+    name: `echo-widgets-v7:${base}`,
     textDirective: transform, leafDirective: transform, containerDirective: transform, code: transform,
   };
 }

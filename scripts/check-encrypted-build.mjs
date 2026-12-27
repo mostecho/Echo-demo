@@ -102,6 +102,13 @@ Fold body.
 
 :typeit[Typing sample]
 
+::p[Centered paragraph]{align="center"}
+
+:::chatbox{title="Plans"}
+::chat[Ready at **05:10**?]{name="A"}
+::chat[Yes]{me}
+:::
+
 ::button[Read more]{href="/about/"}
 
 ## Sample gallery
@@ -114,7 +121,7 @@ Fold body.
 
 ::::timeline[Events]
 
-:::timenode[First entry]
+:::timenode[05:10 · First entry]
 
 Timeline body.
 
@@ -175,8 +182,11 @@ const run = (script, buildEnv = env) => {
   assert.equal(result.status, 0, result.error?.message ?? `${result.stdout}\n${result.stderr}`);
 };
 
+const moment = join('src', 'content', 'moments', id + '.md');
 mkdirSync(dir);
 try {
+  mkdirSync(join('src', 'content', 'moments'), { recursive: true });
+  writeFileSync(moment, '---\ndate: 2026-01-01\n---\n\n:label[Moment fixture]{type="tip"}\n');
   writeFileSync(join(dir, 'encrypted.md'), `---\ntitle: Encrypted fixture\ndate: 2026-01-01\nlang: en-US\npinned: true\nsticky: 1000000\nencrypted: true\npassword: ${password}\ndescription: ${summary}\n---\n\n## ${body}\n\nAn inline formula $x=1$.\n`);
   writeFileSync(join(dir, 'hidden.md'), `---\ntitle: Hidden fixture\ndate: 2026-01-01\nslug: ${hidden}/nested\nabbrlink: 42\nhidden: true # comment\n---\n\nHidden fixture body\n`);
   writeFileSync(join(dir, 'draft.md'), `---\ntitle: Draft fixture\ndate: 2026-01-01\nslug: ${draft}\ndraft: true\n---\n\nDraft fixture body\n`);
@@ -193,6 +203,8 @@ try {
   run('scripts/build.mjs');
   run('scripts/check-output.mjs');
   const read = (file) => readFileSync(join(dist, file), 'utf8');
+  const momentPage = read('moments/index.html');
+  assert.ok(momentPage.includes('data-aw-styles') && momentPage.includes('class="aw-label"'));
   const article = read(`posts/${id}/encrypted/index.html`);
   const schemas = [...article.matchAll(/<script type="application\/ld\+json">([^<]+)<\/script>/g)]
     .map((match) => JSON.parse(match[1]));
@@ -252,6 +264,9 @@ try {
   for (const extension of ['md', 'mdx']) {
     const html = read(`posts/${id}/widgets-${extension}/index.html`);
     assert.match(html, /data-aw-tabs/);
+    assert.ok(html.includes('05:10 · First entry'), extension + ' time in heading');
+    assert.ok(html.includes('<strong>05:10</strong>'), extension + ' time in chat');
+    assert.match(html, /class="aw-chat"[^>]* data-me(?:[=> ])/, extension + ' chat direction');
     assert.ok(html.includes('href="/notebook/about/">Link in note</a>'), extension + ' nested links');
     assert.ok(html.includes('class="katex"'), extension + ' inline math');
     assert.ok(html.includes('class="katex-display"'), extension + ' block math');
@@ -300,6 +315,7 @@ try {
   }
   console.log('Encrypted, hidden, external cards, Pagefind and MD/MDX widget integration checks passed.');
 } finally {
+  rmSync(moment, { force: true });
   rmSync(dir, { recursive: true });
   rmSync(dist, { recursive: true });
 }

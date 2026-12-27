@@ -124,8 +124,8 @@ try {
         Object.keys(libraries).filter((key) => requests.some((url) => libraries[key].test(url)));
       assert.deepEqual(requested(), [], 'no renderer before user input');
       assert.equal(
-        await page.locator('.aw-note').evaluate((el) => getComputedStyle(el).borderInlineStartWidth),
-        '3px',
+        await page.locator('.aw-note > .aw-title').evaluate((el) => getComputedStyle(el).display),
+        'flex',
       );
       assert.equal(
         await page.locator('.aw-gallery').evaluate((el) => getComputedStyle(el).display),
@@ -136,7 +136,9 @@ try {
         '.aw-checkbox input[type="checkbox"]:checked:disabled',
         '.aw-radio input[type="radio"]:checked:disabled',
         '.aw-label[data-tone="tip"]',
-        '.aw-bubble[title="More"]',
+        '.aw-note > .aw-title svg',
+        '.aw-bubble[aria-describedby]',
+        '.aw-chatbox .aw-chat[data-me] .aw-message',
         '.aw-cta a',
         '.aw-repo a',
         '.aw-typeit',
@@ -147,6 +149,14 @@ try {
       ])
         assert.ok(await page.locator(selector).isVisible(), selector);
       assert.equal(await page.locator('[data-aw-embed] iframe').count(), 0);
+      const bubble = page.locator('.aw-bubble');
+      const tip = page.getByRole('tooltip', { name: 'More' });
+      await bubble.hover();
+      await tip.waitFor();
+      await page.keyboard.press('Escape');
+      await tip.waitFor({ state: 'hidden' });
+      assert.equal(await page.locator('[data-paragraph]').evaluate(el => getComputedStyle(el).textAlign), 'center');
+      assert.equal(await page.locator('.aw-chat[data-me]').evaluate(el => getComputedStyle(el).alignItems), 'flex-end');
       const copyExample = page.locator('details').filter({ hasText: 'Copy this example' });
       await copyExample.locator('summary').click();
       assert.match(await copyExample.locator('pre code').textContent(), /poster="\/example\.webp"/);
@@ -332,6 +342,13 @@ try {
       await mobile.locator('#lightbox').waitFor({ state: 'detached' });
     }
     await mobile.setViewportSize({ width: 375, height: 820 });
+    await mobile.locator('.aw-bubble').tap();
+    const tip = mobile.getByRole('tooltip', { name: 'More' });
+    await tip.waitFor();
+    const bounds = await tip.boundingBox();
+    assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= 375, 'mobile explanation fits viewport');
+    await mobile.touchscreen.tap(4, 220);
+    await tip.waitFor({ state: 'hidden' });
     const spoiler = mobile.locator('[data-aw-spoiler]');
     await spoiler.tap();
     await mobile.waitForFunction(() => getComputedStyle(document.querySelector('[data-aw-spoiler] > span')).opacity === '0');

@@ -597,3 +597,31 @@ test('career ranges use months, preserve gaps and fall back for free-form or con
     assert.equal(careerLayout([...phases, { period, title: 'Other' }], now), undefined);
   }
 });
+
+test('ordinary colons do not load widgets or disappear from nested Markdown', async () => {
+  const renderer = await widgetRenderer({ base: '/blog/' });
+  const plain = await renderer.render('05:10:30 key:value :D');
+  assert.equal(plain.code.trim(), '<p>05:10:30 key:value :D</p>');
+  assert.ok(!plain.metadata.frontmatter.themeHasWidgets);
+  const { code } = await renderer.render([
+    '::::fold[Schedule 05:10]',
+    ':::chatbox{title="Travel"}',
+    '::chat[At **06:15**]{name="A"}',
+    '::chat[At :kbd[07:40]]{me}',
+    ':::',
+    '::::',
+    '', '::note[Keep the body]{title="Notice"}',
+    '', '::p[Centered]{align=center}',
+    '', 'Open :btn{title="More" url="/about/"}',
+    '', '::link{title="Notes" url="/posts/" desc="Visit"}',
+    '', '`::chat[Example]{me}`',
+  ].join('\n'));
+  assert.match(code, /<summary>Schedule 05:10<\/summary>/);
+  assert.match(code, /<small>A<\/small>.*<strong>06:15<\/strong>/);
+  assert.match(code, /data-me=.*<kbd class="aw-keyboard">07:40<\/kbd>/);
+  assert.match(code, /Notice.*Keep the body/);
+  assert.match(code, /<div class="aw-text"[^>]*data-align="center"[^>]*>Centered/);
+  assert.match(code, /href="\/blog\/about\/".*More/);
+  assert.match(code, /href="\/blog\/posts\/".*Notes.*Visit/);
+  assert.match(code, /<code>::chat\[Example\]\{me\}<\/code>/);
+});

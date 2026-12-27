@@ -27,6 +27,7 @@ const initialized = new WeakSet<Element>();
 const charts = new Map<HTMLElement, () => void>();
 
 document.addEventListener('astro:after-swap', () => {
+  reveals?.disconnect();
   for (const [widget, dispose] of charts) {
     if (widget.isConnected) continue;
     dispose();
@@ -156,11 +157,78 @@ function loadEmbed(widget: HTMLElement, button: HTMLButtonElement) {
   button.hidden = true;
 }
 
+// Upgrade the native title only where the browser can keep the explanation
+// outside clipped cards and close it on Escape or a tap elsewhere.
+function initBubble(trigger: HTMLElement) {
+  if (!trigger.title || !('showPopover' in HTMLElement.prototype)) return;
+  const tip = document.createElement('span');
+  tip.id = 'article-bubble-' + ++widgetId;
+  tip.className = 'aw-explanation';
+  tip.popover = 'auto';
+  tip.setAttribute('role', 'tooltip');
+  tip.textContent = trigger.title;
+  trigger.after(tip);
+  trigger.removeAttribute('title');
+  trigger.setAttribute('aria-describedby', tip.id);
+
+  let origin = 0;
+  function show() {
+    if (tip.matches(':popover-open') || !trigger.isConnected) return;
+    tip.showPopover();
+    const rect = trigger.getBoundingClientRect();
+    const width = tip.offsetWidth;
+    const height = tip.offsetHeight;
+    const x = rect.left + (rect.width - width) / 2;
+    const y = rect.top > height + 16 ? rect.top - height - 8 : rect.bottom + 8;
+    tip.style.left = Math.max(12, Math.min(innerWidth - width - 12, x)) + 'px';
+    tip.style.top = Math.max(8, Math.min(innerHeight - height - 8, y)) + 'px';
+    // Do not leave a floating explanation behind as the reader scrolls away.
+    origin = window.scrollY;
+    window.addEventListener('scroll', onScroll);
+    window.addEventListener('resize', hide, { once: true });
+  }
+  function onScroll() {
+    // Focusing a trigger can queue a scroll event before the popover opens.
+    if (window.scrollY !== origin) hide();
+  }
+  function hide() {
+    if (tip.matches(':popover-open')) tip.hidePopover();
+  }
+  tip.addEventListener('beforetoggle', (event) => {
+    if (event.newState !== 'closed') return;
+    window.removeEventListener('scroll', onScroll);
+    window.removeEventListener('resize', hide);
+  });
+  trigger.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') show(); });
+  trigger.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') hide(); });
+  trigger.addEventListener('focus', () => { if (trigger.matches(':focus-visible')) show(); });
+  trigger.addEventListener('blur', hide);
+  trigger.addEventListener('click', show);
+}
+
+// Start the existing reveal once the sentence is visible, including after a
+// reader opens a fold or switches tabs. With scripts disabled text stays visible.
+let reveals: IntersectionObserver | undefined;
+function initTypeit(sentence: HTMLElement) {
+  if (!('IntersectionObserver' in window)) return;
+  reveals ??= new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      reveals?.unobserve(entry.target);
+      entry.target.classList.add('aw-typing');
+    }
+  });
+  sentence.style.setProperty('--aw-steps', String(Math.max(1, [...(sentence.textContent || '').trim()].length)));
+  reveals.observe(sentence);
+}
+
 export function initArticleWidgets(scope: ParentNode) {
-  scope.querySelectorAll<HTMLElement>('[data-aw-tabs], [data-aw-render], [data-aw-embed]').forEach((widget) => {
+  scope.querySelectorAll<HTMLElement>('[data-aw-tabs], [data-aw-render], [data-aw-embed], .aw-bubble, .aw-typeit').forEach((widget) => {
     if (initialized.has(widget)) return;
     initialized.add(widget);
-    if (widget.hasAttribute('data-aw-tabs')) initTabs(widget);
+    if (widget.matches('.aw-bubble')) return initBubble(widget);
+    if (widget.matches('.aw-typeit')) return initTypeit(widget);
+    if (widget.hasAttribute('data-aw-tabs')) return initTabs(widget);
     const run = widget.querySelector<HTMLButtonElement>(':scope > [data-aw-run]');
     if (run) {
       run.hidden = false;

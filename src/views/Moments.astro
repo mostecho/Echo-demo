@@ -1,5 +1,6 @@
 ---
 import '../styles/comments.css';
+import widgetStyles from '../styles/article-widgets.css?inline';
 import Localized from '../components/Localized.astro';
 import { momentAnchor, sitePath, siteHome } from '../lib/paths';
 import { render } from 'astro:content';
@@ -25,6 +26,7 @@ const hm = (d: Date) => d.toISOString().slice(11, 16);
 ---
 
 {items.some(({ remarkPluginFrontmatter }) => remarkPluginFrontmatter.themeHasMath) && <MathStyles />}
+{items.some(({ remarkPluginFrontmatter }) => remarkPluginFrontmatter.themeHasWidgets) && <style is:inline data-aw-styles set:html={widgetStyles}></style>}
 <div data-moments data-ctx={ctx} data-count-replies={replySettings.count ? '1' : '0'}>
   {!items.length && <p class="glass p-10 text-center text-fg-2"><Localized text="还没有说说" /></p>}
   <ol data-columns={columns} class="grid grid-cols-1 items-start gap-4">
