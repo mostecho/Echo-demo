@@ -7,7 +7,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
 import { readBuildEnv, resolveSite } from './scripts/site-settings.mjs';
 import { sitemapEnabled } from './scripts/config-source.mjs';
-import { postRouteErrors, scanPosts } from './scripts/content-ids.mjs';
+import { dateErrors, postRouteErrors, scanMoments, scanPosts } from './scripts/content-ids.mjs';
 import sitePaths from './scripts/remark-site-paths.mjs';
 import diagrams from './src/lib/diagrams.mjs';
 import math from './scripts/remark-math-usage.mjs';
@@ -34,7 +34,7 @@ export default defineConfig({
       name: 'monstecho-deploy-settings',
       hooks: {
         'astro:build:start': () => {
-          const problems = postRouteErrors(posts);
+          const problems = [...postRouteErrors(posts), ...dateErrors(posts), ...dateErrors(scanMoments(), true)];
           if (problems.length) throw new Error(problems.join('\n'));
           if (process.env.BLOG_LOCAL_PREVIEW !== '1') resolveSite(site.configured ? site.url : undefined, { required: true });
         },

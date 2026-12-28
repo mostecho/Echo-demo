@@ -675,3 +675,13 @@ test('career preview uses the published colors, month input and journal fallback
   assert.equal(careerLayout(overlap, new Date('2026-12-01'), reason => { hint = reason; }), undefined);
   assert.match(hint, /学习.*写作.*重叠/);
 });
+
+test('calendar validation rejects rollovers and duplicate tags collapse before counting', async () => {
+  const { validContentDate, uniqueTags } = await import('../src/lib/content-fields.mjs');
+  const { dateErrors } = await import('./content-ids.mjs');
+  for (const date of ['2024-02-29', '2025-09-10 21:00:05', '2026-01-01T00:00:00+08:00']) assert.ok(validContentDate(date));
+  for (const date of ['2026-02-30', '2025-02-29T10:00:00Z', '2024-04-31', '', null, 0]) assert.ok(!validContentDate(date));
+  assert.equal(dateErrors([{ entry: 'x.md', data: { published: '2025-01-01', lastmod: '2025-02-29' } }]).length, 1);
+  assert.equal(dateErrors([{ entry: 'x.md', data: { published: '2024-02-29' } }], true).length, 1);
+  assert.deepEqual(uniqueTags(['旅行', ' 旅行 ', '', '山']), ['旅行', '山']);
+});

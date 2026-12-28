@@ -165,7 +165,7 @@ export function countBy(list: string[]): { name: string; count: number }[] {
 
 export async function getMoments() {
   if (emptyMoments) return [];
-  const all = await getCollection('moments');
+  const all = await getCollection('moments', ({ data }) => !data.hidden && (import.meta.env.DEV || !data.draft));
   emptyMoments = import.meta.env.PROD && !all.length;
   return all.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }

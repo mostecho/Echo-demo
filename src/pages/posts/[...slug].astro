@@ -23,6 +23,9 @@ export async function getStaticPaths() {
   const all = (await getPosts()).filter((post) => !post.data.external);
   const listed = await getListedPosts(all);
   const entries = listed.map(toLite);
+  // A hidden article can be the only entry in its category or tag.
+  const categories = new Set(entries.map(entry => entry.category));
+  const tags = new Set(entries.flatMap(entry => entry.tags));
   const positions = new Map(entries.map((entry, index) => [entry.slug, index]));
   const bySlug = new Map(entries.map((entry) => [entry.slug, entry]));
   const limit = Math.max(0, Math.floor(sidebar.recentLimit));
@@ -50,6 +53,8 @@ export async function getStaticPaths() {
       params: { slug: post.id },
       props: {
         post,
+        categoryLinked: pagesConfig.categories.enable && categories.has(post.data.category),
+        unlistedTags: post.data.hidden ? post.data.tags.filter(tag => !tags.has(tag)) : [],
         // 隐藏文章不参与上下篇、最近更新与相关文章
         prev: prev ? toLite(prev) : null,
         next: next ? toLite(next) : null,
@@ -61,7 +66,7 @@ export async function getStaticPaths() {
   });
 }
 
-const { post, prev, next, featured, recent, related, series } = Astro.props;
+const { post, categoryLinked, unlistedTags, prev, next, featured, recent, related, series } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(post);
 const meta = toLite(post);
 const lang = post.data.lang || siteConfig.lang;
@@ -111,7 +116,7 @@ const jsonLd = [
       </div>
       <div data-post-heading class="relative flex w-full flex-col gap-4 p-6 sm:p-10 lg:p-12">
         <div data-post-labels class="flex flex-wrap items-center gap-2">
-          {articleConfig.meta.category && <a href={pagesConfig.categories.enable ? taxonomyPath('categories', meta.category) : undefined} class="inline-flex h-7 items-center rounded-full bg-black/30 px-3 text-xs text-white/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] backdrop-blur-xl transition hover:bg-black/45">{meta.category}</a>}
+          {articleConfig.meta.category && <a href={categoryLinked ? taxonomyPath('categories', meta.category) : undefined} class="inline-flex h-7 items-center rounded-full bg-black/30 px-3 text-xs text-white/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.14)] backdrop-blur-xl transition hover:bg-black/45">{meta.category}</a>}
           {meta.pinned && <span class="inline-flex h-7 items-center gap-1 rounded-full bg-black/30 px-3 text-xs text-white/90 backdrop-blur-xl"><Icon name="pin" size={12} /><Localized text="置顶" /></span>}
           {encrypted && <span class="inline-flex h-7 items-center gap-1 rounded-full bg-black/30 px-3 text-xs text-white/90 backdrop-blur-xl"><Localized text="已加密" /></span>}
         </div>
@@ -148,7 +153,7 @@ const jsonLd = [
           <ShareBar url={permalink} title={meta.title} copyright={post.data.copyright} />
           {meta.tags.length > 0 && (
             <div class="mx-auto mt-6 flex max-w-[44rem] flex-wrap justify-center gap-2">
-              {meta.tags.map((t) => <a class="chip max-w-full" href={pagesConfig.tags.enable ? taxonomyPath('tags', t) : undefined}><Icon name="hash" size={12} /><span class="truncate">{t}</span></a>)}
+              {meta.tags.map((t) => <a class="chip max-w-full" href={pagesConfig.tags.enable && !unlistedTags.includes(t) ? taxonomyPath('tags', t) : undefined}><Icon name="hash" size={12} /><span class="truncate">{t}</span></a>)}
             </div>
           )}
         </div>
@@ -209,7 +214,7 @@ const jsonLd = [
             <dl class="space-y-2.5 text-xs tabular-nums">
               <div class="flex justify-between"><dt class="text-fg-3"><Localized text="发布" /></dt><dd>{fmtDate(meta.date)}</dd></div>
               {meta.updated && <div class="flex justify-between"><dt class="text-fg-3"><Localized text="更新" /></dt><dd>{fmtDate(meta.updated)}</dd></div>}
-              <div class="flex justify-between"><dt class="text-fg-3"><Localized text="分类" /></dt><dd><a class="hover:text-accent" href={pagesConfig.categories.enable ? taxonomyPath('categories', meta.category) : undefined}>{meta.category}</a></dd></div>
+              <div class="flex justify-between"><dt class="text-fg-3"><Localized text="分类" /></dt><dd><a class="hover:text-accent" href={categoryLinked ? taxonomyPath('categories', meta.category) : undefined}>{meta.category}</a></dd></div>
               <div class="flex justify-between"><dt class="text-fg-3"><Localized text="字数" /></dt><dd>{meta.words}</dd></div>
               <div class="flex justify-between"><dt class="text-fg-3"><Localized text="阅读" /></dt><dd><Localized text="约 {count} 分钟" args={{ count: meta.minutes }} /></dd></div>
             </dl>

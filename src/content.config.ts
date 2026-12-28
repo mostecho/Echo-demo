@@ -2,6 +2,9 @@ import { defineCollection } from 'astro:content';
 import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 import { postId } from '../scripts/content-ids.mjs';
+import { uniqueTags, validContentDate } from './lib/content-fields.mjs';
+
+const contentDate = z.custom<string | Date>(validContentDate, '请填写有效的日期或日期时间').pipe(z.coerce.date());
 
 /**
  * 文章 Front Matter 支持以下兼容字段：
@@ -19,16 +22,16 @@ const posts = defineCollection({
     .object({
       title: z.string(),
       description: z.string().default(''),
-      date: z.coerce.date().optional(),
-      published: z.coerce.date().optional(),
-      updated: z.coerce.date().optional(),
-      lastmod: z.coerce.date().optional(),
+      date: contentDate.optional(),
+      published: contentDate.optional(),
+      updated: contentDate.optional(),
+      lastmod: contentDate.optional(),
       slug: z.string().optional(),
       lang: z.string().optional(),
 
       category: z.string().optional(),
       categories: z.union([z.string(), z.array(z.string())]).optional(),
-      tags: z.array(z.string()).default([]),
+      tags: z.array(z.string()).default([]).transform(uniqueTags),
       /** 系列名。同名文章组成一个系列，按 seriesOrder（没有则按发布时间）排序 */
       series: z.string().optional(),
       seriesOrder: z.number().optional(),
@@ -81,7 +84,10 @@ const posts = defineCollection({
 const moments = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/moments' }),
   schema: z.object({
-    date: z.coerce.date(),
+    date: contentDate,
+    /** 草稿只在开发时显示。隐藏说说不进入任何公开列表。 */
+    draft: z.boolean().default(false),
+    hidden: z.boolean().default(false),
     mood: z.string().optional(),
     images: z.array(z.string()).default([]),
     /** 网易云单曲链接，或自有音频的名称、作者、地址与封面 */

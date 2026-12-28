@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { parse } from 'yaml';
+import { validContentDate } from '../src/lib/content-fields.mjs';
 
 export function postId(entry, { slug, abbrlink }) {
   const custom = slug ?? abbrlink;
@@ -8,14 +9,40 @@ export function postId(entry, { slug, abbrlink }) {
   return entry.replace(/\.[^.]+$/, '').toLowerCase().replace(/\s+/g, '-').replace(/[^\p{L}\p{N}\-_/]+/gu, '');
 }
 
-export function* scanPosts(dir = join('src', 'content', 'posts')) {
+export function scanPosts(dir = join('src', 'content', 'posts')) {
+  return scanEntries(dir, /\.(md|mdx)$/);
+}
+
+export function scanMoments(dir = join('src', 'content', 'moments')) {
+  return scanEntries(dir, /\.md$/);
+}
+
+export function dateErrors(entries, moments = false) {
+  const errors = [];
+  for (const { entry, data, error } of entries) {
+    const name = (moments ? 'moments/' : 'posts/') + entry;
+    if (error) {
+      if (moments) errors.push(name + '：' + error);
+      continue;
+    }
+    if (data.date === undefined && (moments || data.published === undefined))
+      errors.push(name + (moments ? '：缺少 date' : '：缺少 date（或 published）'));
+    for (const key of moments ? ['date'] : ['date', 'published', 'updated', 'lastmod']) {
+      if (data[key] !== undefined && !validContentDate(data[key]))
+        errors.push(name + '：' + key + ' 不是有效日期，请检查年月日和时间。');
+    }
+  }
+  return errors;
+}
+
+function* scanEntries(dir, extension) {
   if (!existsSync(dir)) return;
   function* visit(parent) {
     for (const f of readdirSync(parent, { withFileTypes: true })) {
       if (f.name.startsWith('.')) continue;
       const file = join(parent, f.name);
       if (f.isDirectory()) yield* visit(file);
-      else if (f.isFile() && /\.(md|mdx)$/.test(f.name)) {
+      else if (f.isFile() && extension.test(f.name)) {
         const entry = relative(dir, file).split(sep).join('/');
         const raw = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
         const head = /^---[\t ]*\r?\n([\s\S]*?)^---[\t ]*\r?$/m.exec(raw);

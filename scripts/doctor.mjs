@@ -3,7 +3,7 @@
 import { editor } from './settings/model.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
-import { postRouteErrors, scanPosts } from './content-ids.mjs';
+import { dateErrors, postRouteErrors, scanMoments, scanPosts } from './content-ids.mjs';
 import { commentProblems, commentSettings } from '../src/lib/comment-settings.mjs';
 import { readBuildEnv, resolveSite } from './site-settings.mjs';
 
@@ -42,16 +42,16 @@ if (problems.length) {
 
 /* 文章 */
 const posts = [...scanPosts()];
-for (const problem of postRouteErrors(posts)) err(problem);
+const moments = [...scanMoments()];
+for (const problem of [...postRouteErrors(posts), ...dateErrors(posts), ...dateErrors(moments, true)]) err(problem);
 for (const { entry, data: fm, error } of posts) {
   if (error) continue;
   if (!fm.title) err(`${entry}：缺少 title`);
-  if (!fm.date && !fm.published) err(`${entry}：缺少 date（或 published）`);
   if (fm.encrypted && !fm.password) err(`${entry}：encrypted 为 true 但没有 password`);
   const cover = fm.cover ?? fm.image;
   if (typeof cover === 'string' && /^\/(?!\/)/.test(cover) && !fs.existsSync(path.join('public', cover))) warn(`${entry}：封面不存在 public${cover}`);
 }
-ok(`${posts.length} 篇文章`);
+ok(`${posts.length} 篇文章，${moments.length} 条说说`);
 
 const icon = { ok: '  ✔', warn: '  ⚠', err: '  ✖' };
 for (const [k, m] of results) console.log(`${icon[k]} ${m}`);
