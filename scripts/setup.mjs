@@ -103,7 +103,7 @@ try {
     replaceConfig(process.cwd(), new Map([[FILE, src]]), new Map([[FILE, updated]]));
   }
   console.log(
-    `\n${updated !== src ? `已更新 ${FILE}` : '当前配置已保留'}。站点地址请通过环境变量 SITE_URL 设置（见 .env.example）。`,
+    `\n${updated !== src ? `已更新 ${FILE}` : '当前配置已保留'}。可在面板填写发布地址，GitHub Pages 自动部署时留空。`,
   );
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

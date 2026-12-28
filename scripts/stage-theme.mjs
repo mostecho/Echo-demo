@@ -8,7 +8,8 @@ import { createManifest, json, maintainerCommands, manifestName, read } from './
 const today = new Date().toLocaleDateString('sv-SE');
 const starter = {
   'src/config.ts': {
-    siteConfig: { since: today, subtitle: '记录生活，分享所学。', description: '我的个人博客' },
+    siteConfig: { since: today, subtitle: '记录生活，分享所学。', description: '', publicUrl: '' },
+    commentDefaults: { provider: 'none', envId: '', region: '' },
     authorConfig: {
       name: '我',
       avatar: '',

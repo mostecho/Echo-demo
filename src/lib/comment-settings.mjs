@@ -1,11 +1,11 @@
 // Shared by the Astro configuration and deployment preflight.
 /** @param {(key: string, fallback?: string) => string} env */
-export function commentSettings(env) {
+export function commentSettings(env, defaults = { provider: 'none', envId: '', region: '' }) {
   return {
-    provider: env('PUBLIC_COMMENT_PROVIDER', 'none').trim().toLowerCase() || 'none',
+    provider: env('PUBLIC_COMMENT_PROVIDER', defaults.provider).trim().toLowerCase() || 'none',
     twikoo: {
-      envId: env('PUBLIC_TWIKOO_ENV_ID').trim(),
-      region: env('PUBLIC_TWIKOO_REGION').trim(),
+      envId: env('PUBLIC_TWIKOO_ENV_ID', defaults.envId).trim(),
+      region: env('PUBLIC_TWIKOO_REGION', defaults.region).trim(),
     },
   };
 }

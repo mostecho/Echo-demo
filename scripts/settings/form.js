@@ -114,11 +114,10 @@ function row(f) {
     copy.append(status);
   }
   if (f.hint) copy.append(make('p', f.hint, 'hint'));
-  if (f.id === 'siteConfig.title' && state.titleOverride)
-    copy.append(make('p', 'PUBLIC_BLOG_TITLE 正在覆盖此项，这里只改备用名称。', 'hint warn'));
+  const override = state.overrides?.[f.id];
+  if (override)
+    copy.append(make('p', override.modes.join('和') + '环境优先使用 ' + override.key + '，这里修改备用值。', 'hint warn'));
   el.append(copy);
-  if (f.id === 'themeConfig.defaultTheme' && state.themeOverride)
-    copy.append(make('p', '环境变量 PUBLIC_BLOG_THEME 优先，这里只改默认值。', 'hint warn'));
   const change = (value) => {
     values[f.id] = value;
     notice('');

@@ -1,4 +1,5 @@
 import { readFile, rm } from 'node:fs/promises';
+import { searchProblem } from '../src/lib/search-settings.mjs';
 import { fileURLToPath } from 'node:url';
 
 export async function buildSearchIndex(directory) {
@@ -6,17 +7,17 @@ export async function buildSearchIndex(directory) {
   const { provider, missing } = JSON.parse(await readFile(settingsFile, 'utf8'));
   await rm(settingsFile);
 
+  const problem = searchProblem({ provider, missing });
+  if (problem) throw new Error(problem);
   const recordsFile = new URL('search.json', directory);
   const syncing = process.env.BLOG_ALGOLIA_SYNC === '1';
   if (syncing && provider !== 'algolia') throw new Error('请先启用 Algolia 搜索，再运行 node scripts/sync-algolia.mjs。');
 
   if (provider === 'local' || provider === 'disabled') return;
   if (provider === 'algolia') {
-    if (missing.length) throw new Error(`Algolia 搜索缺少配置：${missing.join('、')}`);
     if (!syncing) await rm(recordsFile);
     return;
   }
-  if (provider !== 'pagefind') throw new Error(`未知的搜索服务：${provider}。请选择 local、pagefind 或 algolia。`);
 
   const records = JSON.parse(await readFile(recordsFile, 'utf8'));
   // Only the shared public records are indexed. The HTML may contain unlisted posts.

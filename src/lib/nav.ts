@@ -20,6 +20,12 @@ export const linkEnabled = (href: string) => visibleLink(href, disabled);
 /** 合并配置里的菜单与已开启的特色页面，并裁掉指向已关闭页面的入口 */
 export function buildNav(): NavNode[] {
   const menu: NavNode[] = [];
+  // An explicit opt-out also applies to links inside a disabled group.
+  const listed = new Set<string>();
+  for (const item of navConfig.menu) {
+    if (item.href) listed.add(linkPath(item.href));
+    for (const child of item.children ?? []) listed.add(linkPath(child.href));
+  }
   for (const { enable, ...item } of navConfig.menu) {
     if (enable === false) continue;
     if (item.children) {
@@ -31,11 +37,6 @@ export function buildNav(): NavNode[] {
     }
   }
 
-  const listed = new Set<string>();
-  for (const item of menu) {
-    if (item.href) listed.add(linkPath(item.href));
-    for (const child of item.children ?? []) listed.add(linkPath(child.href));
-  }
   const features = FEATURE_KEYS.filter((k) => pagesConfig[k].enable && !listed.has(`/${k}`)).map((k) => ({
     label: pagesConfig[k].title,
     href: `/${k}`,

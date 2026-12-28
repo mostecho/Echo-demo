@@ -1,10 +1,12 @@
 ---
+import { commentReady } from '../config';
 import Comments from '../components/Comments.astro';
 import Localized from '../components/Localized.astro';
 import { Icon } from '../components/react/Icon';
+const writable = commentReady();
 ---
 
-<section class="message-stream" data-message-stream aria-label="留言弹幕" data-i18n-label="留言弹幕">
+{writable ? <section class="message-stream" data-message-stream aria-label="留言弹幕" data-i18n-label="留言弹幕">
   <header class="stream-toolbar">
     <button type="button" class="stream-compose press" data-stream-compose><Icon name="message" size={16} /><Localized text="写留言" /></button>
   </header>
@@ -13,12 +15,16 @@ import { Icon } from '../components/react/Icon';
     <span class="glass-action"><Icon name="eye" size={16} /><span class="glass-reveal"><Localized text="清晰显示" /></span><span class="glass-restore"><Localized text="恢复磨砂" /></span></span>
   </button>
   <p class="stream-empty"><Localized text="这里还没有可展示的留言" /></p>
-</section>
+</section> : (
+  <section class="glass p-10 text-center text-fg-2">
+    <Localized text="这里还没有可展示的留言" />
+  </section>
+)}
 
-<dialog class="stream-dialog" data-stream-dialog aria-label="写留言" data-i18n-label="写留言">
+{writable && <dialog class="stream-dialog" data-stream-dialog aria-label="写留言" data-i18n-label="写留言">
   <button type="button" class="stream-close press" data-stream-close aria-label="关闭" data-i18n-label="关闭"><Icon name="close" size={18} /></button>
-  <Comments title="写留言" standalone placeholder guestbook eager />
-</dialog>
+  <Comments title="写留言" standalone guestbook eager />
+</dialog>}
 
 <script>
   import { onPage } from '../lib/page';

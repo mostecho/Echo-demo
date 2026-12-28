@@ -1,5 +1,6 @@
 // 配置体检：npm run doctor
 // 检查环境变量、文章 Front Matter、封面和评论的必填项，有错误时以非零状态退出。
+import { searchProblem } from '../src/lib/search-settings.mjs';
 import { editor } from './settings/model.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +18,13 @@ const supportedNode = major > 22 || (major === 22 && (minor > 23 || (minor === 2
 supportedNode ? ok(`Node ${process.versions.node}`) : err(`Node 版本过低（${process.versions.node}），需要 22.23.4 或更高；使用 nvm 的用户可运行 nvm install 和 nvm use`);
 
 const production = process.argv.includes('--production');
-const env = readBuildEnv();
+const env = readBuildEnv(production ? 'production' : 'development');
+if (env.searchSettings) {
+  const problem = searchProblem(env.searchSettings);
+  if (problem) (production ? err : warn)(problem);
+}
+if (env.PUBLIC_BLOG_THEME?.trim() && !['dark', 'light', 'system'].includes(env.PUBLIC_BLOG_THEME.trim()))
+  warn('PUBLIC_BLOG_THEME 只能是 dark、light 或 system，当前值将被忽略。');
 // Panel constraints are guidance for hand-written configs. Astro checks their actual types.
 try {
   const { fields, issues } = editor().read();
@@ -30,7 +37,7 @@ try {
 try {
   const site = resolveSite(env.SITE_URL, { required: production });
   if (site.configured) ok(`站点地址 ${site.url}（部署路径 ${site.base}）`);
-  else warn('没有设置 SITE_URL：可在本地预览，正式构建前必须设置。');
+  else ok('本地可直接预览。GitHub Pages 自动提供发布地址，其他平台可在面板填写或设置 SITE_URL。');
 } catch (e) { err(e.message); }
 
 /* 评论 */

@@ -1,16 +1,57 @@
 import { loadEnv } from 'vite';
+import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
+import { configValue, parse } from './config-source.mjs';
+import { searchSettings } from '../src/lib/search-settings.mjs';
 
 const local = new URL('http://localhost:4321/');
 
-export function readBuildEnv(mode = 'production') {
-  return { ...loadEnv(mode, process.cwd(), ''), ...process.env };
+export function readEnvironment(mode, root = process.cwd()) {
+  return { ...loadEnv(mode, root, ''), ...process.env };
+}
+
+// Mirror the editable literal defaults without evaluating user code in Node.
+export function readBuildEnv(mode = 'production', root = process.cwd()) {
+  const env = readEnvironment(mode, root);
+  const file = join(root, 'src/config.ts');
+  const src = parse(file, readFileSync(file, 'utf8'));
+  const literal = (block, key) => {
+    const node = configValue(src, block, key);
+    if (node && ts.isStringLiteralLike(node)) return node.text;
+    if (node && ts.isCallExpression(node) && node.expression.getText(src) === 'env') {
+      const [name, fallback] = node.arguments;
+      if (name && ts.isStringLiteralLike(name))
+        return env[name.text]?.trim() || (fallback && ts.isStringLiteralLike(fallback) ? fallback.text : '');
+    }
+  };
+  const fallback = (name, block, key) => {
+    if (!env[name]?.trim()) env[name] = literal(block, key) ?? '';
+  };
+  fallback('SITE_URL', 'siteConfig', 'publicUrl');
+  fallback('PUBLIC_COMMENT_PROVIDER', 'commentDefaults', 'provider');
+  fallback('PUBLIC_TWIKOO_ENV_ID', 'commentDefaults', 'envId');
+  fallback('PUBLIC_TWIKOO_REGION', 'commentDefaults', 'region');
+  const enabled = configValue(src, 'searchConfig', 'enable');
+  const provider = literal('searchConfig', 'provider');
+  const algolia = {
+    appId: literal('searchConfig', 'algolia.appId'),
+    indexName: literal('searchConfig', 'algolia.indexName'),
+    searchKey: literal('searchConfig', 'algolia.searchKey'),
+  };
+  // Leave custom expressions to the final check on the actual Astro configuration.
+  if (enabled?.kind === ts.SyntaxKind.TrueKeyword && provider !== undefined &&
+      (provider !== 'algolia' || Object.values(algolia).every(value => value !== undefined))) {
+    env.searchSettings = searchSettings({ enable: true, provider, algolia });
+  }
+  return env;
 }
 
 /** SITE_URL is the public URL of the blog, including its mount path, if any. */
 export function resolveSite(value, { required = false } = {}) {
   const raw = value?.trim();
   if (!raw) {
-    if (required) throw new Error('缺少 SITE_URL。请设置正式公开网址（含部署子路径），或运行 npm run build -- --local 本地预览。');
+    if (required) throw new Error('缺少发布地址。请在面板填写发布地址或设置 SITE_URL（含部署子路径），或运行 npm run build -- --local 本地预览。');
     return { origin: local.origin, base: '/', url: local.href, configured: false };
   }
   let target;

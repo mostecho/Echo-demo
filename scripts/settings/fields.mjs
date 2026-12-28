@@ -9,8 +9,9 @@ function group(section, card, file, block, rows) {
 
 group('站点与作者', '站点信息', main, 'siteConfig', [
   ['title', '站点名称', 'required', '浏览器标题、订阅和友链申请资料共用。'],
+  ['publicUrl', '发布地址', 'text', 'GitHub Pages 自动部署或本地预览可留空。其他平台填写完整网址，含部署子路径。改完重启开发服务。'],
   ['subtitle', '副标题', 'text', '用于首页标题、个人卡和文章侧栏，也是关于页座右铭的备用文字。'],
-  ['description', '站点简介', 'long', '搜索引擎、分享摘要和订阅共用，留空时沿用作者简介或副标题。'],
+  ['description', '站点简介', 'long', '搜索引擎、分享摘要、友链和订阅共用。留空依次取作者简介、副标题、站名。'],
   ['since', '建站日期', 'date', '只计算运行天数。版权起始年份在「页脚与 404」设置。'],
   ['favicon', '浏览器图标', 'image', '例如 /favicon.svg，对应 public/favicon.svg。'],
 ]);
@@ -25,11 +26,13 @@ group('外观与配色', '博客默认外观', main, 'themeConfig', [
   ['accentHue', '主题色相', 'hue', '拖动滑杆或点选色板。读者保存的个人色相优先。', 0, 360],
   ['defaultTheme', '默认明暗', 'choice', '首次访问时使用，已有读者的选择优先。'],
   ['font.proseSize', '正文字号', 'size', '以 rem 为单位，按浏览器默认 16 px 换算。', 0.875, 1.5],
+  ['aurora.enable', '背景极光', 'switch', '关闭后隐藏背景光晕和读者端的极光开关。'],
   ['imageLightbox', '点击图片放大', 'switch', '适用于正文和说说中的图片。'],
 ]);
 group('外观与配色', '读者可调整的选项', main, 'displayConfig', [
   ['enable', '读者外观面板', 'switch', '控制博客导航中的外观入口。'],
   ['accentHue', '允许调整色相', 'switch', '只控制读者的滑杆，博客默认色相在上方设置。'],
+  ['aurora', '允许调整极光', 'switch', '需要开启博客背景极光。'],
   ['language', '显示语言选项', 'switch'],
 ]);
 group('导航与社交', '导航栏', main, 'navConfig', [
@@ -159,7 +162,7 @@ const pages = {
       ['story', '关于页正文', 'long', '支持 Markdown。清空可隐藏。'],
     ],
   ],
-  guestbook: ['留言板'],
+  guestbook: ['留言板', '写留言需启用 Twikoo，未接入时只显示空状态。'],
   gallery: [
     '图库',
     '保留原图和图库数据。',
@@ -176,6 +179,12 @@ for (const [key, [name, hint = '', rows = []]] of Object.entries(pages)) {
   ]);
   group('页面管理', name + '页', file, block, rows);
 }
+
+group('页面管理', '评论服务', main, 'commentDefaults', [
+  ['provider', '评论服务', 'choice', '文章、说说和留言板共用。选择 Twikoo 后填写公开服务地址。'],
+  ['envId', 'Twikoo 环境 ID 或服务地址', 'text', '仅填写公开的云环境 ID 或 HTTP(S) 服务地址，不要填写管理密钥。'],
+  ['region', 'Twikoo 区域', 'text', '可选，按服务端配置填写。'],
+]);
 
 group('搜索与收录', '站内搜索', main, 'searchConfig', [
   ['enable', '站内搜索', 'switch', '控制搜索索引、导航搜索、快捷键和 404 页搜索入口。'],
@@ -213,13 +222,15 @@ group('页脚与 404', '找不到页面时', 'src/data/404.ts', 'errorPageConfig
   ['recentLimit', '404 推荐篇数', 'number', '填 0 隐藏推荐。', 0],
 ]);
 const choices = {
+  'commentDefaults.provider': { none: '关闭', twikoo: 'Twikoo' },
   'themeConfig.defaultTheme': { light: '浅色', dark: '深色', system: '跟随系统' },
   'postsConfig.defaultView': { grid: '海报墙', list: '文章列表' },
   'galleryConfig.layout': { wall: '沉浸式瀑布流', albums: '相册分组' },
 };
 // Each dependency refers to the real switch or limit. Never clear a child value.
 const dependencies = {
-  'displayConfig.enable': ['displayConfig.accentHue', 'displayConfig.language'],
+  'displayConfig.enable': ['displayConfig.accentHue', 'displayConfig.aurora', 'displayConfig.language'],
+  'themeConfig.aurora.enable': ['displayConfig.aurora'],
   'announcementConfig.enable': [
     'announcementConfig.text',
     'announcementConfig.link',
@@ -255,7 +266,7 @@ const dependencies = {
 export const byId = new Map(fields.map((field) => [field.id, field]));
 if (fields.length !== byId.size) throw Error('配置面板存在重复字段。');
 for (const field of fields) {
-  if (field.section === '页面管理' && field.key !== 'enable') field.requires = [field.block + '.enable'];
+  if (field.section === '页面管理' && field.block !== 'commentDefaults' && field.key !== 'enable') field.requires = [field.block + '.enable'];
 }
 for (const [parent, children] of Object.entries(dependencies)) {
   for (const id of children) (byId.get(id).requires ??= []).push(parent);

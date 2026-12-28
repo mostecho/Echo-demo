@@ -48,7 +48,7 @@ npm run dev
 
 ## 部署
 
-[GitHub Pages](https://mostecho.github.io/Echo-docs/deployment/github-pages/) 工作流自动读取站点地址。使用[其他静态托管](https://mostecho.github.io/Echo-docs/deployment/hosting/)时设置 `SITE_URL`，发布目录为 `dist/`。
+[GitHub Pages](https://mostecho.github.io/Echo-docs/deployment/github-pages/) 工作流自动读取站点地址。使用[其他静态托管](https://mostecho.github.io/Echo-docs/deployment/hosting/)时在配置面板填写发布地址，或设置 `SITE_URL`，发布目录为 `dist/`。
 
 ## 许可证
 

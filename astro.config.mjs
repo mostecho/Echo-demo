@@ -19,7 +19,7 @@ const mode = process.env.BLOG_BUILD_MODE ?? process.env.NODE_ENV ?? 'development
 const site = resolveSite(readBuildEnv(mode).SITE_URL);
 const posts = [...scanPosts()];
 const hidden = new Set(posts.filter(({ data }) => data?.hidden).map(({ id }) => `${site.base.replace(/\/$/, '')}/posts/${id}`));
-const publish = site.configured && process.env.BLOG_LOCAL_PREVIEW !== '1';
+const publish = mode === 'production' && site.configured && process.env.BLOG_LOCAL_PREVIEW !== '1';
 const sitemapOn = publish && sitemapEnabled(cfgText);
 
 export default defineConfig({

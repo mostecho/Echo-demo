@@ -1,6 +1,7 @@
 ---
 import Localized from '../components/Localized.astro';
 import Comments from '../components/Comments.astro';
+import { siteDescription } from '../lib/config-defaults';
 import LinkCard from '../components/LinkCard.astro';
 import { pagesConfig, siteConfig } from '../config';
 import { FRIENDS } from '../data/friends';
@@ -29,7 +30,7 @@ const groups = [...new Set(list.map((f) => f.group ?? '友链'))].map((name) => 
     <p class="mt-2 text-sm leading-relaxed text-fg-2"><Localized text={cfg.apply.text} /></p>
     <dl class="mt-5 grid gap-x-8 gap-y-2 text-sm [overflow-wrap:anywhere] sm:grid-cols-[auto_1fr]">
       <dt class="text-fg-3"><Localized text="名称" /></dt><dd>{siteConfig.title}</dd>
-      <dt class="text-fg-3"><Localized text="简介" /></dt><dd>{siteConfig.description}</dd>
+      <dt class="text-fg-3"><Localized text="简介" /></dt><dd>{siteDescription}</dd>
       <dt class="text-fg-3"><Localized text="地址" /></dt><dd>{siteConfig.url}</dd>
     </dl>
   </section>

@@ -8,7 +8,7 @@ import {
   siteConfig,
 } from '../config';
 
-export const siteDescription = siteConfig.description.trim() || authorConfig.bio || siteConfig.subtitle;
+export const siteDescription = siteConfig.description.trim() || authorConfig.bio.trim() || siteConfig.subtitle.trim() || siteConfig.title;
 export const aboutIntro = pagesConfig.about.intro || authorConfig.bio;
 export const aboutMotto = authorConfig.motto || siteConfig.subtitle;
 

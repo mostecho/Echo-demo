@@ -4,7 +4,8 @@ import { join, relative, sep } from 'node:path';
 import { readBuildEnv, resolveSite } from './site-settings.mjs';
 
 const local = process.argv.includes('--local');
-const site = resolveSite(readBuildEnv().SITE_URL, { required: !local });
+const env = readBuildEnv();
+const site = resolveSite(env.SITE_URL, { required: !local });
 const base = site.base === '/' ? '' : site.base;
 const outIndex = process.argv.indexOf('--out-dir');
 const dist = outIndex < 0 ? 'dist' : process.argv[outIndex + 1];
@@ -84,7 +85,7 @@ if (existsSync(join(dist, 'search.json'))) {
     assert.ok(item.url.startsWith(`${base}/`), `search path: ${item.url}`);
   }
 }
-if (readBuildEnv().PUBLIC_SEARCH_PROVIDER?.trim() === 'pagefind' && !existsSync(join(dist, 'search.json'))) {
+if (env.searchSettings?.provider === 'pagefind' && !existsSync(join(dist, 'search.json'))) {
   assert.ok(isFile(join(dist, 'pagefind', 'pagefind.js')), 'Pagefind bundle is missing');
 }
 const sitemapDeclared = index.includes('rel="sitemap"');

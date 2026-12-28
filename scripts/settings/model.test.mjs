@@ -340,3 +340,45 @@ test('about entries preserve order, reject invalid paths and protect custom expr
   writeFileSync(join(root, file), 'export const aboutConfig = { experiences: [...notes] };');
   assert.equal(app.read().fields.find(f => f.id === id).value, undefined);
 });
+
+test('settings refresh environment overrides from the chosen site without returning their values', (t) => {
+  const { root } = fixture(t);
+  const app = editor(root);
+  const key = 'PUBLIC_BLOG_TITLE';
+  const old = process.env[key];
+  t.after(() => { if (old === undefined) delete process.env[key]; else process.env[key] = old; });
+  delete process.env[key];
+  assert.equal(app.read().titleOverride, false);
+  writeFileSync(join(root, '.env.development'), key + '=SITE_MARKERXYZ');
+  const state = app.read();
+  assert.deepEqual(state.overrides['siteConfig.title'].modes, ['开发']);
+  assert.ok(!JSON.stringify(state).includes('SITE_MARKERXYZ'));
+  writeFileSync(join(root, '.env.production'), key + '=SECOND');
+  assert.deepEqual(app.read().overrides['siteConfig.title'].modes, ['开发', '生产']);
+  writeFileSync(join(root, '.env.development'), '');
+  writeFileSync(join(root, '.env.production'), '');
+  assert.equal(app.read().titleOverride, false);
+});
+
+test('panel preserves raw Markdown, detects unavailable links and validates deployment defaults', (t) => {
+  const { root, app, read } = fixture(t);
+  writeFileSync(join(root, 'src/data/about.ts'), 'export const aboutConfig = { story: String.raw`Hello \\alpha` };');
+  writeFileSync(join(root, 'src/config.ts'), `
+    export const siteConfig = { publicUrl: '' };
+    export const commentDefaults = { provider: 'none', envId: '', region: '' };
+    export const announcementConfig = { link: '/nothing/' };
+  `);
+  const state = app.read();
+  assert.ok(state.issues.some(i => i.id === 'announcementConfig.link'));
+  assert.equal(state.fields.find(f => f.id === 'aboutConfig.story').value, 'Hello \\alpha');
+  for (const changes of [{ 'siteConfig.publicUrl': 'localhost' }, { 'commentDefaults.envId': 'invalid address' }])
+    assert.throws(() => app.update({ revision: state.revision, changes }));
+  const saved = app.update({ revision: state.revision, changes: {
+    'announcementConfig.link': '/about/', 'commentDefaults.provider': 'twikoo',
+    'commentDefaults.envId': 'https://comment.example.com', 'aboutConfig.story': 'Hello\n\\beta',
+    'siteConfig.publicUrl': 'https://theme-check.github.io/echo/',
+  } });
+  assert.equal(saved.fields.find(f => f.id === 'aboutConfig.story').value, 'Hello\n\\beta');
+  app.update({ revision: saved.revision, restore: true });
+  assert.match(read('src/data/about.ts'), /String.raw/);
+});

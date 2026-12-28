@@ -691,3 +691,13 @@ test('calendar validation rejects rollovers and duplicate tags collapse before c
   assert.equal(dateErrors([{ entry: 'x.md', data: { published: '2024-02-29' } }], true).length, 1);
   assert.deepEqual(uniqueTags(['旅行', ' 旅行 ', '', '山']), ['旅行', '山']);
 });
+
+test('search preflight skips disabled search and validates provider and required Algolia values', async () => {
+  const { searchSettings, searchProblem } = await import('../src/lib/search-settings.mjs');
+  const check = (provider, enable = true, algolia = {}) => searchProblem(searchSettings({ provider, enable, algolia }));
+  for (const provider of ['local', 'pagefind']) assert.equal(check(provider), undefined);
+  assert.equal(check('wrong', false), undefined);
+  assert.match(check('wrong'), /未知/);
+  assert.match(check('algolia'), /PUBLIC_ALGOLIA_SEARCH_KEY/);
+  assert.equal(check('algolia', true, { appId: 'a', searchKey: 'b', indexName: 'c' }), undefined);
+});

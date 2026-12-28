@@ -6,7 +6,8 @@ import { parse, configValue, replaceConfig } from '../config-source.mjs';
 import fields, { byId } from './fields.mjs';
 import { readLinks, checkLinks, validLink } from './links.mjs';
 import { scanPosts } from '../content-ids.mjs';
-import { readBuildEnv } from '../site-settings.mjs';
+import { readEnvironment, resolveSite } from '../site-settings.mjs';
+import { commentProblems, commentSettings } from '../../src/lib/comment-settings.mjs';
 
 function locate(src, field) {
   let node = configValue(src, field.block, field.key);
@@ -59,6 +60,12 @@ function locate(src, field) {
       if (!node.elements.every(ts.isStringLiteralLike)) return;
       value = node.elements.map((n) => n.text);
     }
+  } else if (
+    field.id === 'aboutConfig.story' && ts.isTaggedTemplateExpression(node) &&
+    node.tag.getText(src) === 'String.raw' && ts.isNoSubstitutionTemplateLiteral(node.template)
+  ) {
+    // A raw Markdown template without interpolations is safe to edit as plain text.
+    value = node.template.rawText ?? node.template.text;
   } else {
     if (!ts.isStringLiteralLike(node)) return;
     value = node.text;
@@ -114,6 +121,11 @@ function validate(field, value, root, posts, icons) {
       reject('包含不可用的文章，请重新选择。');
   } else {
     if (typeof value !== 'string') reject('需要文本。');
+    if (field.id === 'siteConfig.publicUrl' && value) resolveSite(value, { required: true });
+    if (field.id === 'commentDefaults.envId' && value) {
+      const problems = commentProblems({ provider: 'twikoo', twikoo: { envId: value.trim() } });
+      if (problems.length) reject(problems[0]);
+    }
     if (field.type === 'url' && (value || field.id !== 'announcementConfig.link') && !validLink(value))
       reject('请输入站内路径或完整的 HTTP(S) 网址。');
     if (field.type === 'choice' && !Object.hasOwn(field.choices, value)) reject('请选择列表内的选项。');
@@ -160,7 +172,31 @@ function inspect(entries, root, posts, icons) {
   return issues;
 }
 
-export function editor(directory = process.cwd(), titleOverride = !!readBuildEnv().PUBLIC_BLOG_TITLE?.trim()) {
+// Advisory only. A user may add a custom route or deploy a redirect later.
+function linkWarnings(values, root) {
+  const warnings = [];
+  const pages = new Set(values.filter(f => f.card === '页面开关').map(f => f.block.replace(/Config$/, '')));
+  const known = new Set(['rss.xml', 'robots.txt', 'sitemap-index.xml', 'search.json', '404.html', 'page']);
+  for (const f of values) {
+    if (!f.value || !['menu', 'social', 'journey', 'url'].includes(f.type)) continue;
+    const urls = f.type === 'url' ? [f.value] : f.value.filter(item => item.enable !== false)
+      .flatMap(item => [item.href, ...(item.children ?? []).map(child => child.href)]);
+    for (const url of new Set(urls)) {
+      if (typeof url !== 'string' || !/^\/(?!\/)/.test(url)) continue;
+      const route = url.split(/[?#]/)[0].replace(/^\/|\/$/g, '');
+      const first = route.split('/')[0];
+      if (!first || pages.has(first) || known.has(first)) continue;
+      if (!/^[\p{L}\p{N}_-]+$/u.test(first)) continue;
+      if (['public', 'src/pages'].some(folder => ['', '.astro', '.md', '.mdx', '.ts'].some(ext =>
+        fs.existsSync(path.join(root, folder, first + ext))))) continue;
+      const { id, label, file } = f;
+      warnings.push({ id, label, file, reason: '未找到站内入口 ' + url + '，请核对路径或重定向。' });
+    }
+  }
+  return warnings;
+}
+
+export function editor(directory = process.cwd(), titleOverride) {
   const root = fs.realpathSync(directory);
   let undo;
   function publicPosts() {
@@ -178,12 +214,37 @@ export function editor(directory = process.cwd(), titleOverride = !!readBuildEnv
       posts,
       icons,
     );
+    issues.push(...linkWarnings(values, root));
+    const modes = [['开发', readEnvironment('development', root)], ['生产', readEnvironment('production', root)]];
+    const overrides = {};
+    for (const [id, key] of Object.entries({
+      'siteConfig.title': 'PUBLIC_BLOG_TITLE',
+      'siteConfig.publicUrl': 'SITE_URL',
+      'themeConfig.defaultTheme': 'PUBLIC_BLOG_THEME',
+      'commentDefaults.provider': 'PUBLIC_COMMENT_PROVIDER',
+      'commentDefaults.envId': 'PUBLIC_TWIKOO_ENV_ID',
+      'commentDefaults.region': 'PUBLIC_TWIKOO_REGION',
+    })) {
+      const active = modes.filter(([, env]) => {
+        const value = env[key]?.trim();
+        return key === 'PUBLIC_BLOG_THEME' ? ['light', 'dark', 'system'].includes(value) : !!value;
+      });
+      if (active.length) overrides[id] = { key, modes: active.map(([mode]) => mode) };
+    }
+    const comments = commentSettings((key, fallback) => modes[1][1][key]?.trim() || fallback, {
+      provider: nodes.get('commentDefaults.provider')?.value || 'none',
+      envId: nodes.get('commentDefaults.envId')?.value || '',
+      region: nodes.get('commentDefaults.region')?.value || '',
+    });
+    if (nodes.get('guestbookConfig.enable')?.value && (comments.provider === 'none' || commentProblems(comments).length))
+      issues.push({ ...byId.get('guestbookConfig.enable'), reason: '发布时未接入 Twikoo，读者无法写留言。' });
     return {
       revision,
-      titleOverride,
+      overrides,
+      titleOverride: titleOverride ?? !!overrides['siteConfig.title'],
       icons,
       issues,
-      themeOverride: ['light', 'dark', 'system'].includes(readBuildEnv().PUBLIC_BLOG_THEME?.trim()),
+      themeOverride: !!overrides['themeConfig.defaultTheme'],
       canUndo: undo?.revision === revision,
       posts,
       fields: values,

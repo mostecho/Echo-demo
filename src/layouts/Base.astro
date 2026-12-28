@@ -33,8 +33,9 @@ interface Props {
 
 const { title, titleArgs, image, lang = siteConfig.lang, type = 'website', wide = false, noindex = false, jsonLd = [] } = Astro.props;
 const description = Astro.props.description?.trim() || siteDescription;
-const titleSource = title ?? siteConfig.subtitle;
-const titlePrefix = title ? '' : `${siteConfig.title} · `;
+const subtitle = siteConfig.subtitle.trim();
+const titleSource = title ?? (subtitle || siteConfig.title);
+const titlePrefix = title || !subtitle ? '' : `${siteConfig.title} · `;
 const titleSuffix = title ? ` · ${siteConfig.title}` : '';
 const interfaceLanguage = defaultLanguage(siteConfig.lang);
 const fullTitle = titlePrefix + translate(interfaceLanguage, titleSource, titleArgs) + titleSuffix;
@@ -63,6 +64,15 @@ const social = railSocial();
 const slugs = navConfig.tools.random ? await randomSlugs() : [];
 
 const a = analyticsConfig;
+// Keep tracking scripts out of dev and preview builds. A copy of a release
+// served at localhost or on a preview host must not record real visits either.
+const trackers = __BLOG_PUBLISH__ ? {
+  umami: a.umami.enable && a.umami.websiteId ? { src: a.umami.src, id: a.umami.websiteId } : null,
+  plausible: a.plausible.enable && a.plausible.domain ? { src: a.plausible.src, domain: a.plausible.domain } : null,
+  ga4: a.ga4.enable && a.ga4.measurementId,
+  baidu: a.baidu.enable && a.baidu.id,
+  clarity: a.clarity.enable && a.clarity.id,
+} : null;
 const busuanzi = __BLOG_PUBLISH__ && a.busuanzi.enable;
 const website = {
   '@context': 'https://schema.org',
@@ -73,7 +83,7 @@ const website = {
   inLanguage: siteConfig.lang,
 };
 const graph = seoConfig.jsonLd ? [website, ...jsonLd] : [];
-const d = displayConfig;
+const d = { ...displayConfig, aurora: displayConfig.aurora && themeConfig.aurora.enable };
 const display =
   d.enable && (d.accentHue || d.aurora || d.language)
     ? { accentHue: d.accentHue, aurora: d.aurora, language: d.language,
@@ -157,43 +167,44 @@ const fabComment = type === 'article' && fabConfig.comment && commentReady();
       })();
     </script>
 
-    {a.umami.enable && a.umami.websiteId && <script is:inline defer src={a.umami.src} data-website-id={a.umami.websiteId}></script>}
-    {a.plausible.enable && a.plausible.domain && <script is:inline defer src={a.plausible.src} data-domain={a.plausible.domain}></script>}
-    {a.ga4.enable && a.ga4.measurementId && (
-      <>
-        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${a.ga4.measurementId}`}></script>
-        <script is:inline define:vars={{ id: a.ga4.measurementId }}>
-          window.dataLayer = window.dataLayer || [];
-          window.gtag = function () { dataLayer.push(arguments); };
-          gtag('js', new Date());
-          gtag('config', id, { send_page_view: false });
-        </script>
-      </>
-    )}
-    {a.baidu.enable && a.baidu.id && (
-      <script is:inline define:vars={{ id: a.baidu.id }}>
-        window._hmt = window._hmt || [];
+    {trackers && Object.values(trackers).some(Boolean) && (
+      <script is:inline define:vars={{ trackers, publicOrigin: new URL(siteConfig.url).origin }}>
         (function () {
-          var hm = document.createElement('script');
-          hm.src = 'https://hm.baidu.com/hm.js?' + id;
-          var s = document.getElementsByTagName('script')[0];
-          s.parentNode.insertBefore(hm, s);
+          if (location.origin !== publicOrigin || window.__echoTracking) return;
+          window.__echoTracking = true;
+          function load(src, attrs) {
+            var script = document.createElement('script');
+            script.async = true;
+            script.src = src;
+            if (attrs) Object.assign(script.dataset, attrs);
+            document.head.appendChild(script);
+          }
+          if (trackers.umami) load(trackers.umami.src, { websiteId: trackers.umami.id });
+          if (trackers.plausible) load(trackers.plausible.src, { domain: trackers.plausible.domain });
+          if (trackers.ga4) {
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = function () { window.dataLayer.push(arguments); };
+            window.gtag('js', new Date());
+            window.gtag('config', trackers.ga4);
+            load('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(trackers.ga4));
+          }
+          if (trackers.baidu) {
+            window._hmt = window._hmt || [];
+            load('https://hm.baidu.com/hm.js?' + encodeURIComponent(trackers.baidu));
+          }
+          if (trackers.clarity) {
+            window.clarity = window.clarity || function () {
+              (window.clarity.q = window.clarity.q || []).push(arguments);
+            };
+            load('https://www.clarity.ms/tag/' + encodeURIComponent(trackers.clarity));
+          }
         })();
-      </script>
-    )}
-    {a.clarity.enable && a.clarity.id && (
-      <script is:inline define:vars={{ id: a.clarity.id }}>
-        (function (c, l, a, r, i, t, y) {
-          c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
-          t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
-          y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
-        })(window, document, 'clarity', 'script', id);
       </script>
     )}
     {themeConfig.viewTransitions && <ClientRouter fallback="swap" />}
   </head>
   <body
-    data-analytics={a.ga4.enable && a.ga4.measurementId ? 'ga4' : a.baidu.enable && a.baidu.id ? 'baidu' : undefined}
+    data-analytics={trackers?.ga4 ? 'ga4' : trackers?.baidu ? 'baidu' : undefined}
   >
     {
       themeConfig.aurora.enable && (

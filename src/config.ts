@@ -85,6 +85,8 @@ import { env } from './lib/env';
  * 1. 站点与个人信息
  * ========================================================================== */
 export const siteConfig = {
+  /** 发布地址，含子路径。使用 GitHub Pages 自动部署时留空。 */
+  publicUrl: '',
   /** 站点名：浏览器标签页、首页大标题、RSS 标题。例：'我的博客' */
   title: env('PUBLIC_BLOG_TITLE', 'Echo'),
   /** 副标题：首页个人卡片和标签页标题里使用。例：'写代码，也写点别的' */
@@ -92,8 +94,7 @@ export const siteConfig = {
   /** 站点简介：搜索引擎结果和分享卡片里显示，建议 50-120 字 */
   description: 'Echo 博客主题演示站。阅读建站手记，试用文章组件，看看照片与日常记录。',
   /**
-   * 站点地址：RSS、Sitemap、规范链接、分享链接都依赖它，部署前一定要改成自己的域名。
-   * 通过部署环境的 SITE_URL 设置（子路径也写在网址中），这里由 Astro 生成，请勿直接改动。
+   * 由 Astro 根据部署地址生成，供 RSS、Sitemap 和分享链接使用。
    */
   url: siteHome().href,
   /** 页面语言，写进 <html lang>。例：'zh-CN' / 'en' */
@@ -299,9 +300,15 @@ export const searchConfig = {
 /* ============================================================================
  * 6. 评论
  * ========================================================================== */
-/** 在环境变量中启用 Twikoo，文章、说说和留言板共用此配置。 */
+/** 文章、说说与留言板共用。这里只填写公开的前端参数。 */
+export const commentDefaults = {
+  provider: 'none',
+  envId: '',
+  region: '',
+};
+
 export const commentConfig = {
-  ...commentSettings(env),
+  ...commentSettings(env, commentDefaults),
   /** 滚动到评论区附近才加载 */
   lazy: true,
 };

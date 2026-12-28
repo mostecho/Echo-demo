@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { searchProblem } from '../src/lib/search-settings.mjs';
 import { stagedBuild } from './staged-build.mjs';
 import { build } from 'astro';
 import { readBuildEnv, resolveSite } from './site-settings.mjs';
@@ -8,6 +9,8 @@ try {
   const preview = process.argv.slice(2).includes('--local');
   const env = readBuildEnv();
   resolveSite(env.SITE_URL, { required: !preview });
+  const searchError = env.searchSettings && searchProblem(env.searchSettings);
+  if (searchError) throw new Error(searchError);
   if (!preview) {
     const comments = commentSettings((key, fallback = '') => env[key]?.trim() || fallback);
     const problems = commentProblems(comments);
