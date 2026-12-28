@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { editor } from './model.mjs';
-import { symbols } from './symbols.mjs';
+import { echoMark, symbols } from './symbols.mjs';
 import { publicPictures } from './images.mjs';
 
 const app = editor();
@@ -41,9 +41,9 @@ const server = createServer(async (req, res) => {
   )
     return send(403, { error: '请从终端显示的本机地址访问。' });
   try {
-    if (req.url === '/icons.svg' && sprite) {
+    if (req.url === '/echo.svg' || (req.url === '/icons.svg' && sprite)) {
       res.writeHead(200, { 'Content-Type': 'image/svg+xml' });
-      return res.end(sprite);
+      return res.end(req.url === '/echo.svg' ? echoMark : sprite);
     }
     if (req.url === '/favicon.ico') {
       res.writeHead(204);

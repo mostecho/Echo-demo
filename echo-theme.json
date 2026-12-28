@@ -1,9 +1,9 @@
 {
   "format": 1,
-  "version": "0.1.18",
+  "version": "0.1.19",
   "files": {
     "astro.config.mjs": "b54f5d47b5c86f6a7d96dfc805ef2840779e845894ac16fc7cf01d467feb2da6",
-    "package-lock.json": "df6aef9e77cd85d5e45299254240ad11d9930a4c8be19f078d28ee53406cd78b",
+    "package-lock.json": "4f8bdd88c918d7e0102185320b93ea70dee6edd2359ae08625c8172771bd3e8a",
     "scripts/browser-smoke.mjs": "f58ce526cee8303b9dca3a5a232a53a7ff8bc37bf93ac2dec90a91605c284830",
     "scripts/build.mjs": "9227d60bd30f3f6752edae7cde9d12eeecf86d489bc8f88cccef444604f845b3",
     "scripts/check-encrypted-build.mjs": "c6dc69cc22822674ef5c52761c3cfe96b83756fec4d3f64fd1c06cce79552769",
@@ -22,18 +22,18 @@
     "scripts/settings/fields.mjs": "8e3bda94cbaa528833894a1d0647899b4e712d4fe9206a6615e8032947ea8efd",
     "scripts/settings/form.js": "2eb283d302fc731a853909ece5a71b6b95e2c87b31d586b9823b04eeb71f1e9d",
     "scripts/settings/images.mjs": "5991a162cdeaf261f2bd23eb79f654d2912da37200be408b3bd58fbdf3af348f",
-    "scripts/settings/index.html": "7140baeef9b9153fa3f49475853b6d2ca116c80c67699dedd80670e8cbbcd5ed",
+    "scripts/settings/index.html": "00ce4975abf733524b1bdb1e7894ef61bc96d9ed415aab472ddb48b73b0c713d",
     "scripts/settings/journey.js": "9afb2753e2b51d91bad4a14da69ad10df52dd2e95bf3e93d7efcb530d720d268",
     "scripts/settings/links.mjs": "2682eababdbf2bcb43902be2487eb542d1709a8c9c28d35f71490fafba59d60c",
     "scripts/settings/model.mjs": "1c000ac1ed37451611032b26ce1810d2a33934f9e8b08795ce1b19b86b9a900c",
     "scripts/settings/model.test.mjs": "e4b47f4f385ac4142ba694d98779b240133dcf0d69354f0488edfb72f2daa957",
     "scripts/settings/panel.js": "448488df79219ba9dbcbed8d3bd0b970bf0bd341ab6402cf03b8c7a5e49b2c2b",
-    "scripts/settings/responsive.css": "929112f9879481f9a23dfdd81e578d1a0c2e20c9f672f8c4e6fe0e26008b12ab",
+    "scripts/settings/responsive.css": "9773031149d4e348046da945a798976a4ca03638c3d2e73343756c5d12587f81",
     "scripts/settings/review.css": "beac44fdf5bf4ec9075a06c3a378fa987b138bd93641a8d7b6e513be72634d44",
     "scripts/settings/review.js": "2527c421e2de7d7877ab3f4e7185baaa4644f6e82bcf723f81f29b12ee53aeba",
-    "scripts/settings/server.mjs": "c336558367c47a7c30e3ba24b56678bd20fbddffbd1bc29ed90b7e60da328607",
-    "scripts/settings/style.css": "d452d13491d9a9f8574e694bd4faa9971f18483b591085d47ad65d6c5a074dd0",
-    "scripts/settings/symbols.mjs": "466fb4486f7e6936569b131c102b4268b785efd5218c85b9918ee0022a911ae8",
+    "scripts/settings/server.mjs": "3aefbaa0e9250b21563a6a44008143e505b5ec2084303f76e5123bf14978a610",
+    "scripts/settings/style.css": "4fb89b116df6f0b657c0a4e591bf4fdb4278a5e428074d4cf2629c77bb0a62e8",
+    "scripts/settings/symbols.mjs": "19867a596ccfbba3e287e585656466f17e09b358a37716192b19d8ec3aae5dd0",
     "scripts/setup.mjs": "3dd4915941ac16e6b88697291695d16db3be8744fb6ca68004a52330ff25fc60",
     "scripts/site-settings.mjs": "b33c218731223082d3f9f810525bb7204b462da59c66b13c1ba39b731c98dbd2",
     "scripts/staged-build.mjs": "07d53a3b9548fc7b0facc9570d23b25849db705ac7ef79d8302c92b0c9860ad9",
@@ -80,7 +80,7 @@
     "src/components/react/ThemeButton.tsx": "c4133150255e3fe3d43698ec8f749545ad4fa48d347336c145f95dc53d5ebc03",
     "src/content.config.ts": "6ff5f6d23af63f64bdfcef62eccc3df94b4bb7966090093f53a7f1c79a13dd41",
     "src/env.d.ts": "8d6ba99b36367f81140bd7a31d33132d20691598d0368b45e93ff16814603218",
-    "src/layouts/Base.astro": "430d4eddefdba1a2b36c6f0fd1879a8d6b124e517398512d419807c5a3befb20",
+    "src/layouts/Base.astro": "c670385e407ca3c308d093a537dc033ed10dc429a3895a6ff6c772977ddcd988",
     "src/lib/brand-icons.mjs": "73294e9c6829b55caa37c35a80d89cc118a80afd580d4ed64ab141b5f49e6cb6",
     "src/lib/career-layout.mjs": "8bb72dc37e5ffed31d0d0bff0d0f995aec19854a76ee653e1ded0d229264f894",
     "src/lib/career.ts": "782b94a658497170b49857252ac7904d4355f1a90cd002364bf84f1c583fba43",
@@ -221,5 +221,5 @@
       "node": ">=22.23.4"
     }
   },
-  "checksum": "08b05f748ef9446430b50d923c3432b530dd68d1de3a9b941b6fe22824ba20ad"
+  "checksum": "c6d7bcb196bbcd379c89b6fb3395d1acf7c8599621ae9add0c81c8d0135b4381"
 }

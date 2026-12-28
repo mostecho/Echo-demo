@@ -164,8 +164,8 @@ summary,
   letter-spacing: -0.8px;
   font-size: 24px;
 }
-.brand rect {
-  fill: var(--accent);
+.brand img {
+  flex: none;
 }
 .brand span {
   font-size: 15px;

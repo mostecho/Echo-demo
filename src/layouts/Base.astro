@@ -1,4 +1,5 @@
 ---
+import { existsSync } from 'node:fs';
 import { searchPanel, siteDescription } from '../lib/config-defaults';
 import { logicalPath, siteHome, sitePath } from '../lib/paths';
 import { defaultLanguage, languages, translate, type MessageArgs } from '../lib/i18n';
@@ -43,6 +44,7 @@ const path = Astro.url.pathname;
 const origin = Astro.site ?? siteConfig.url;
 const canonical = logicalPath(path) === '/' ? siteHome(origin) : new URL(path, origin);
 const ogImage = image || seoConfig.defaultImage;
+const hasTouchIcon = existsSync('public/apple-touch-icon.png');
 
 const rootStyle = [
   `--accent-h:${themeConfig.accentHue}`,
@@ -112,6 +114,7 @@ const fabComment = type === 'article' && fabConfig.comment && commentReady();
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={sitePath(siteConfig.favicon)} />
+    {hasTouchIcon && <link rel="apple-touch-icon" href={sitePath('/apple-touch-icon.png')} />}
     {(noindex || !__BLOG_PUBLISH__) && <meta name="robots" content="noindex, nofollow" />}
     {seoConfig.rss.enable && <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={sitePath('/rss.xml')} />}
     {__BLOG_PUBLISH__ && seoConfig.sitemap.enable && <link rel="sitemap" href={sitePath('/sitemap-index.xml')} />}

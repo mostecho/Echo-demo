@@ -109,7 +109,7 @@ export const authorConfig = {
   /** 你的名字：首页大标题、文章右栏、说说、关于页 */
   name: '南屿',
   /**
-   * 头像：导航栏顶部、首页卡片、说说、关于页、文章右栏都用它。
+   * 头像：首页卡片、说说、关于页和文章右栏使用。导航图标留空时也使用头像。
    * 本地图片放进 public/，例：'/images/avatar.webp'；也可以写完整图片地址。留空则显示名字首字
    */
   avatar: '/demo/avatar.webp',
@@ -255,7 +255,7 @@ export const navConfig = {
    * 导航栏顶部的小图。image 留空时使用 authorConfig.avatar；两者都没有时显示名字首字。
    * 例：{ image: '/logo.png' }（图片放进 public/）
    */
-  logo: { image: '' },
+  logo: { image: '/demo/echo.svg' },
 
   /** 已开启的特色页面（图库、工具、时间轴）会自动归入这一个菜单组 */
   featureGroup: { label: '更多', icon: 'compass' as IconKey },

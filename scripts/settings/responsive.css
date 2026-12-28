@@ -42,7 +42,7 @@
     font-size: 19px;
     gap: 6px;
   }
-  .brand svg {
+  .brand img {
     width: 28px;
     height: 28px;
   }
@@ -185,11 +185,11 @@
   input[type='checkbox']:before {
     transition: transform 0.31s var(--spring);
   }
-  .brand path {
+  .brand img {
     transform-origin: center;
     animation: wave 0.75s var(--ease);
   }
-  .brand:hover path {
+  .brand:hover img {
     animation: wave 0.7s var(--ease);
   }
   .profile,

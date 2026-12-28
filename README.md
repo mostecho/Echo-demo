@@ -1,4 +1,4 @@
-# Echo
+# <img src="public/favicon.svg" width="30" height="30" alt="" /> Echo
 
 基于 Astro 的静态博客主题。用 Markdown 或 MDX 写作，在本地面板配置站点、文章布局和个人主页。
 
@@ -10,7 +10,7 @@
 Node.js ≥ 22.23.4，支持 npm 和 pnpm 11。安装器创建独立博客，演示内容仅保留在本仓库。
 
 ```bash
-npx "https://mostecho.github.io/Echo-demo/downloads/create-astro-echo.tgz?v=0.1.18" init my-blog
+npx "https://mostecho.github.io/Echo-demo/downloads/create-astro-echo.tgz?v=0.1.19" init my-blog
 cd my-blog
 npm run dev
 ```

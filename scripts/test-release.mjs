@@ -153,6 +153,7 @@ try {
   run(['run', 'build', '--', '--local'], site);
   const home = readFileSync(join(site, 'dist/index.html'), 'utf8');
   assert.match(home, /还没有文章/);
+  assert.doesNotMatch(home, /apple-touch-icon|\/demo\/echo\.svg/);
   assert.doesNotMatch(home, /npm run new-post/);
   assert.deepEqual(JSON.parse(readFileSync(join(site, 'dist/search.json'))), []);
   assert.doesNotMatch(readFileSync(join(site, 'dist/rss.xml'), 'utf8'), /<item>/);
@@ -164,6 +165,7 @@ try {
   const { editor } = await import(pathToFileURL(join(site, 'scripts/settings/model.mjs')).href);
   const snapshot = editor(site).read();
   assert.deepEqual(snapshot.issues, []);
+  assert.equal(snapshot.fields.find((f) => f.id === 'navConfig.logo.image').value, '');
   const { symbols } = await import(pathToFileURL(join(site, 'scripts/settings/symbols.mjs')).href);
   const sprite = symbols(snapshot.icons);
   assert.ok(snapshot.icons.length > 0);

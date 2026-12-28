@@ -3,7 +3,7 @@
 创建独立的 Echo 博客，包含主题源码和本地配置面板。需要 Node.js ≥ 22.23.4。
 
 ```bash
-npx "https://mostecho.github.io/Echo-demo/downloads/create-astro-echo.tgz?v=0.1.18" init my-blog
+npx "https://mostecho.github.io/Echo-demo/downloads/create-astro-echo.tgz?v=0.1.19" init my-blog
 cd my-blog
 npm run dev
 ```
