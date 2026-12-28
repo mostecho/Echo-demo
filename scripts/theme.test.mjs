@@ -29,12 +29,18 @@ test('external card URLs accept only complete HTTP and HTTPS addresses', async (
   const source = readFileSync(new URL('../src/content.config.ts', import.meta.url), 'utf8')
     .replace("import { defineCollection } from 'astro:content';", 'const defineCollection = (collection) => collection;')
     .replace("import { glob } from 'astro/loaders';", 'const glob = (options) => options;')
+    .replace("'./lib/content-fields.mjs'", JSON.stringify(new URL('../src/lib/content-fields.mjs', import.meta.url).href))
     .replace("'astro/zod'", JSON.stringify(import.meta.resolve('astro/zod')))
     .replace("'../scripts/content-ids.mjs'", JSON.stringify(new URL('./content-ids.mjs', import.meta.url).href));
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } });
   const { collections } = await import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
   const article = { title: 'External card', date: '2026-12-16', sticky: 10 };
   assert.ok(collections.posts.schema.safeParse(article).success);
+  assert.deepEqual(collections.posts.schema.parse({ ...article, tags: ['旅行', '旅行'] }).tags, ['旅行']);
+  assert.equal(collections.posts.schema.safeParse({ ...article, date: '2026-02-30' }).success, false);
+  for (const key of ['draft', 'hidden']) {
+    assert.equal(collections.moments.schema.parse({ date: article.date, [key]: true })[key], true);
+  }
   for (const external of ['https://docs.example.com/guide/?lang=zh#start', 'http://example.com/']) {
     assert.equal(collections.posts.schema.parse({ ...article, external }).external, external);
   }
