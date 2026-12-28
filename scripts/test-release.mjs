@@ -91,6 +91,8 @@ try {
   assert.ok(configured.includes(`env('PUBLIC_BLOG_TITLE', ${JSON.stringify(profile[1])})`));
   assert.ok(configured.includes(`name: "${profile[3]}"`));
   assert.ok(configured.includes('bio: "写作与摄影"'));
+  assert.ok(configured.includes('description: ""'));
+  assert.ok(!configured.includes('我的个人博客'));
   assert.ok(configured.includes('accentHue: 0,'));
   assert.ok(configured.includes('since: "' + new Date().toLocaleDateString('sv-SE') + '"'));
   const fromSource = join(work, 'personal-source');

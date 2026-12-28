@@ -189,12 +189,15 @@ const run = (script, buildEnv = env) => {
 };
 
 const moment = join('src', 'content', 'moments', id + '.md');
+const nonpublic = ['draft', 'hidden'].map(key => ({ key, file: moment + '.' + key + '.md' }));
 mkdirSync(dir);
 try {
   mkdirSync(join('src', 'content', 'moments'), { recursive: true });
+  for (const { key, file } of nonpublic)
+    writeFileSync(file, '---\ndate: 2099-01-01\n' + key + ': true\n---\nInvisibleMomentFixture\n');
   writeFileSync(moment, '---\ndate: 2026-01-01\nbilibili: BV14m421u7RQ\n---\n\n:label[Moment fixture]{type="tip"}\n');
   writeFileSync(join(dir, 'encrypted.md'), `---\ntitle: Encrypted fixture\ndate: 2026-01-01\nlang: en-US\npinned: true\nsticky: 1000000\nencrypted: true\npassword: ${password}\ndescription: ${summary}\n---\n\n## ${body}\n\nAn inline formula $x=1$.\n`);
-  writeFileSync(join(dir, 'hidden.md'), `---\ntitle: Hidden fixture\ndate: 2026-01-01\nslug: ${hidden}/nested\nabbrlink: 42\nhidden: true # comment\n---\n\nHidden fixture body\n`);
+  writeFileSync(join(dir, 'hidden.md'), `---\ntitle: Hidden fixture\ndate: 2026-01-01\nslug: ${hidden}/nested\nabbrlink: 42\nhidden: true # comment\ncategory: invisible-category-${id}\ntags: [invisible-tag-${id}]\n---\n\nHidden fixture body\n`);
   writeFileSync(join(dir, 'draft.md'), `---\ntitle: Draft fixture\ndate: 2026-01-01\nslug: ${draft}\ndraft: true\n---\n\nDraft fixture body\n`);
   for (const { name, options } of externalCases) {
     writeFileSync(join(dir, `${name}.md`), `---\ntitle: ${id}-${name}\nslug: ${id}/${name}\ndate: 2026-01-01T12:00:00Z\nexternal: https://external.example.com/${id}/${name}/\ncategory: ${externalTaxonomy}\ntags: [${externalTaxonomy}]\nseries: ${externalTaxonomy}\n${options}\n---\nExternal fixture body.\n`);
@@ -210,6 +213,10 @@ try {
   run('scripts/check-output.mjs');
   const read = (file) => readFileSync(join(dist, file), 'utf8');
   const momentPage = read('moments/index.html');
+  for (const html of [momentPage, read('index.html'), read('search.json')])
+    assert.ok(!html.includes('InvisibleMomentFixture'));
+  const hiddenPage = read('posts/' + hidden + '/nested/index.html');
+  assert.ok(!hiddenPage.includes('/categories/invisible-category-') && !hiddenPage.includes('/tags/invisible-tag-'));
   assert.match(momentPage, /<iframe[^>]+player\.bilibili\.com[^>]+BV14m421u7RQ[^>]+autoplay=0[^>]+loading="lazy"/);
   assert.doesNotMatch(momentPage, /data-aw-play/);
   assert.ok(momentPage.includes('data-aw-styles') && momentPage.includes('class="aw-label"'));
@@ -322,10 +329,12 @@ try {
   assert.ok(fragments.some((fragment) => fragment.includes(`${base}/posts/${id}/widgets-md/`)));
   for (const fragment of fragments) {
     for (const excluded of [password, summary, body, hidden, draft, ...externalCases.map(({ name }) => `${id}/${name}/`)]) assert.ok(!fragment.includes(excluded), `Pagefind exposed ${excluded}`);
+    assert.ok(!fragment.includes('InvisibleMomentFixture'));
     assert.ok(!fragment.includes('Hidden fixture') && !fragment.includes('Draft fixture'));
   }
   console.log('Encrypted, hidden, external cards, Pagefind and MD/MDX widget integration checks passed.');
 } finally {
+  for (const { file } of nonpublic) rmSync(file, { force: true });
   rmSync(moment, { force: true });
   rmSync(dir, { recursive: true });
   rmSync(dist, { recursive: true });

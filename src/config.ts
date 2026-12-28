@@ -396,7 +396,7 @@ export const footerConfig = {
 
 export const seoConfig = {
   /** 没有封面的页面分享时使用的默认图，站内路径或完整地址。例：'/og.png'。留空则不输出 og:image */
-  defaultImage: '',
+  defaultImage: '/demo/coast.webp',
   twitter: {
     /** 'summary' 小图 | 'summary_large_image' 大图 */
     card: 'summary_large_image' as 'summary' | 'summary_large_image',

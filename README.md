@@ -10,7 +10,7 @@
 Node.js ≥ 22.23.4，支持 npm 和 pnpm 11。安装器创建独立博客，演示内容仅保留在本仓库。
 
 ```bash
-npx "https://mostecho.github.io/Echo-demo/downloads/create-astro-echo.tgz?v=0.1.17" init my-blog
+npx "https://mostecho.github.io/Echo-demo/downloads/create-astro-echo.tgz?v=0.1.18" init my-blog
 cd my-blog
 npm run dev
 ```

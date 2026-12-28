@@ -12,6 +12,7 @@ function fixture(t) {
   for (const name of ['src/config.ts', 'src/data']) {
     cpSync(new URL('../../' + name, import.meta.url), join(root, name), { recursive: true });
   }
+  writeFileSync(join(root, 'src/data/guestbook.ts'), 'export const guestbookConfig = { enable: false };');
   // Stable fixtures keep the tests independent of an author's own site settings.
   writeFileSync(
     join(root, 'src/config.ts'),

@@ -311,10 +311,9 @@ window.addEventListener('keydown', (e) => {
     $('#filter').select();
   }
 });
-let careerTools;
 Promise.all([api(), import('/career-layout.mjs')])
   .then(([data, tools]) => {
-    careerTools = tools;
+    window.careerTools = tools;
     init(data);
     notice('');
   })

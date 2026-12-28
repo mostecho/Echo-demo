@@ -1,6 +1,6 @@
 function month(value, now) {
   if (/^(现在|至今|now|present)$/i.test(value)) return now.getUTCFullYear() * 12 + now.getUTCMonth();
-  const match = /^(\d{4})(?:[.\/-](0?[1-9]|1[0-2]))?$/.exec(value);
+  const match = /^(\d{4})(?:[./-](0?[1-9]|1[0-2]))?$/.exec(value);
   return match ? +match[1] * 12 + +(match[2] || 1) - 1 : NaN;
 }
 
